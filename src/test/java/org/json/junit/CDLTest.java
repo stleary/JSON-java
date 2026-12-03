@@ -387,6 +387,19 @@ public class CDLTest {
         JSONArray expectedJsonArray = new JSONArray(EXPECTED_LINES);
         Util.compareActualVsExpectedJsonArrays(finalJsonArray, expectedJsonArray);
     }
-    
+
+    /**
+     * Embedded quotes must survive a CDL.toString round trip.
+     */
+    @Test
+    public void embeddedQuotesRoundTrip() {
+        JSONArray jsonArray = new JSONArray();
+        jsonArray.put(new JSONObject().put("a", "say \"hi\", ok").put("b", "\"start"));
+        String cdl = CDL.toString(jsonArray);
+        assertEquals("a,b\n\"say \"\"hi\"\", ok\",\"\"\"start\"\n", cdl);
+        JSONArray parsed = CDL.toJSONArray(cdl);
+        assertEquals("say \"hi\", ok", parsed.getJSONObject(0).getString("a"));
+        assertEquals("\"start", parsed.getJSONObject(0).getString("b"));
+    }
 
 }
