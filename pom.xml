@@ -95,6 +95,24 @@
                     </compilerArgs>
                 </configuration>
             </plugin>
+            <!--
+                Checks that the main classes use only Java 6 APIs. Not bound to any
+                lifecycle phase, so normal builds are unaffected. The Java 1.6 CI job
+                compiles with javac -source/-target 1.6 and then runs:
+                    mvn animal-sniffer:check
+            -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>animal-sniffer-maven-plugin</artifactId>
+                <version>1.29.2</version>
+                <configuration>
+                    <signature>
+                        <groupId>org.codehaus.mojo.signature</groupId>
+                        <artifactId>java16</artifactId>
+                        <version>1.1</version>
+                    </signature>
+                </configuration>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-source-plugin</artifactId>
