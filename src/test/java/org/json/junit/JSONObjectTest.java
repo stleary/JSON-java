@@ -51,6 +51,7 @@ import org.json.junit.data.MyJsonString;
 import org.json.junit.data.MyNumber;
 import org.json.junit.data.MyNumberContainer;
 import org.json.junit.data.MyPublicClass;
+import org.json.junit.data.NestedNullBean;
 import org.json.junit.data.RecursiveBean;
 import org.json.junit.data.RecursiveBeanEquals;
 import org.json.junit.data.Singleton;
@@ -3726,6 +3727,36 @@ public class JSONObjectTest {
 		assertTrue("name key should be present", jsonObject.has("name"));
 		assertTrue("ref key should be present", jsonObject.has("ref"));
 		assertTrue("ref2 key should be present", jsonObject.has("ref2"));
+	}
+
+	/**
+	 * Tests that a {@link JSONParserConfiguration} passed with a bean also applies
+	 * to the beans held by its properties: directly, in an array and in a list.
+	 */
+	@Test
+	public void jsonObjectNestedBeansUseParserConfiguration() {
+		JSONParserConfiguration jsonParserConfiguration = new JSONParserConfiguration().withUseNativeNulls(true);
+		JSONObject jsonObject = new JSONObject(new NestedNullBean(), jsonParserConfiguration);
+		assertTrue("nested bean should keep its null value",
+				jsonObject.getJSONObject("inner").has("value"));
+		assertTrue("bean in an array should keep its null value",
+				jsonObject.getJSONArray("array").getJSONObject(0).has("value"));
+		assertTrue("bean in a list should keep its null value",
+				jsonObject.getJSONArray("list").getJSONObject(0).has("value"));
+	}
+
+	/**
+	 * Tests that nested beans are unchanged when no {@link JSONParserConfiguration}
+	 * is passed: their null-valued properties are still left out.
+	 */
+	@Test
+	public void jsonObjectNestedBeansWithoutParserConfiguration() {
+		JSONObject jsonObject = new JSONObject(new NestedNullBean());
+		assertTrue("nested bean should be empty", jsonObject.getJSONObject("inner").isEmpty());
+		assertTrue("bean in an array should be empty",
+				jsonObject.getJSONArray("array").getJSONObject(0).isEmpty());
+		assertTrue("bean in a list should be empty",
+				jsonObject.getJSONArray("list").getJSONObject(0).isEmpty());
 	}
 
 	/**
