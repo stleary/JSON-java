@@ -493,9 +493,9 @@ public class JSONObject {
         this.populateMap(bean, jsonParserConfiguration);
     }
 
-    private JSONObject(Object bean, Set<Object> objectsRecord) {
+    private JSONObject(Object bean, Set<Object> objectsRecord, JSONParserConfiguration jsonParserConfiguration) {
         this();
-        this.populateMap(bean, objectsRecord, new JSONParserConfiguration());
+        this.populateMap(bean, objectsRecord, jsonParserConfiguration);
     }
 
     /**
@@ -1988,7 +1988,7 @@ public class JSONObject {
                 objectsRecord.add(result);
 
                 testValidity(result);
-                this.map.put(key, wrap(result, objectsRecord));
+                this.map.put(key, wrap(result, objectsRecord, 0, jsonParserConfiguration));
 
                 objectsRecord.remove(result);
 
@@ -3125,7 +3125,9 @@ public class JSONObject {
                 return new JSONArray(coll, recursionDepth, jsonParserConfiguration);
             }
             if (object.getClass().isArray()) {
-                return new JSONArray(object);
+                // Depth 0, not recursionDepth: new JSONArray(Object) reset the depth here, and
+                // carrying it would newly trip the nesting limit on structures that work today.
+                return new JSONArray(object, 0, jsonParserConfiguration);
             }
             if (object instanceof Map) {
                 Map<?, ?> map = (Map<?, ?>) object;
@@ -3140,9 +3142,9 @@ public class JSONObject {
                 return object.toString();
             }
             if (objectsRecord != null) {
-                return new JSONObject(object, objectsRecord);
+                return new JSONObject(object, objectsRecord, jsonParserConfiguration);
             }
-            return new JSONObject(object);
+            return new JSONObject(object, jsonParserConfiguration);
         }
         catch (JSONException exception) {
             throw exception;
