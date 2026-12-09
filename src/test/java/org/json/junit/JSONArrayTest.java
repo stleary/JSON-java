@@ -35,6 +35,7 @@ import org.json.JSONString;
 import org.json.JSONTokener;
 import org.json.ParserConfiguration;
 import org.json.junit.data.MyJsonString;
+import org.json.junit.data.NestedNullBean;
 import org.junit.Ignore;
 import org.junit.Test;
 
@@ -1617,5 +1618,22 @@ public class JSONArrayTest {
 
         assertTrue(exception.getMessage().contains(
                 "Unparsed characters found at end of input text"));
+    }
+
+    /**
+     * Tests that a {@link JSONParserConfiguration} passed with a collection also
+     * applies to the beans and arrays among its elements.
+     */
+    @Test
+    public void jsonArrayCollectionWithNestedBeansUsesParserConfiguration() {
+        JSONParserConfiguration jsonParserConfiguration = new JSONParserConfiguration().withUseNativeNulls(true);
+        List<Object> list = new ArrayList<>();
+        list.add(new NestedNullBean.Inner());
+        list.add(new Object[] { Collections.singletonMap("k", null) });
+        JSONArray jsonArray = new JSONArray(list, jsonParserConfiguration);
+        assertTrue("bean in a collection should keep its null value",
+                jsonArray.getJSONObject(0).has("value"));
+        assertTrue("map in an array in a collection should keep its null value",
+                jsonArray.getJSONArray(1).getJSONObject(0).has("k"));
     }
 }
