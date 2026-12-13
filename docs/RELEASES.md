@@ -5,6 +5,8 @@ and artifactId "json". For example:
 [https://search.maven.org/search?q=g:org.json%20AND%20a:json&core=gav](https://search.maven.org/search?q=g:org.json%20AND%20a:json&core=gav)
 
 ~~~
+20261213    Technical fixes, mostly AI-driven
+
 20260814    Fixes XML.unescape whitespace handling
 
 20260719    Fixes CVE-2026-59171 very large BigInteger, BigDecimal
