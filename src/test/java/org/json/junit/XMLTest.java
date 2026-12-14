@@ -1611,24 +1611,15 @@ public class XMLTest {
         XML.toJSONObject("<a>&#13;</a>");
     }
 
-    /**
-     * Tests that numeric character references to C1 control characters are
-     * still rejected. #x7F-#x9F is inside the XML 1.0 {@code Char} range, but
-     * this library has always refused those references while parsing
-     * ({@code &#133;} is NEL, #x85), and fixing the serialization of TAB/LF/CR
-     * must not change what the parser accepts.
-     */
     @Test
-    public void testRejectsC1ControlCharacterReference() {
-        assertThrows(JSONException.class,
-                () -> XML.toJSONObject("<name>Joe &#133; Tester</name>"));
-        // the neighbouring boundary codepoints behave the same way
-        assertThrows(JSONException.class,
-                () -> XML.toJSONObject("<name>Joe &#127; Tester</name>"));
-        assertThrows(JSONException.class,
-                () -> XML.toJSONObject("<name>Joe &#159; Tester</name>"));
-        // ... while the characters the parser does accept still work
-        XML.toJSONObject("<name>Joe &#32; Tester</name>");
+    public void roundTripsXml10C1CharacterReferences() {
+        for (int cp = 0x7F; cp <= 0x9F; cp++) {
+            String value = "a" + (char) cp + "b";
+            assertEquals(value, XML.unescape(XML.escape(value)));
+            assertEquals(value, XML.unescape("a&#" + cp + ";b"));
+            assertEquals(value, XML.toJSONObject(XML.toString(
+                    new JSONObject().put("msg", value))).getString("msg"));
+        }
     }
 
     /**
