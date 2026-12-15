@@ -4462,4 +4462,60 @@ public class JSONObjectTest {
 		assertTrue(exception.getMessage().contains(
 				"Unparsed characters found at end of input text"));
 	}
+
+	/**
+	 * A directly self-referential JSONObject must fail serialization with a
+	 * JSONException instead of a StackOverflowError.
+	 */
+	@Test
+	public void selfReferentialObjectShouldThrowJSONExceptionOnWrite() {
+		JSONObject jo = new JSONObject();
+		jo.put("key", "value");
+		jo.put("self", jo);
+
+		assertThrows(JSONException.class, () -> jo.write(new StringWriter()));
+	}
+
+	/**
+	 * An indirectly cyclic structure (object to array and back) must fail
+	 * serialization with a JSONException instead of a StackOverflowError.
+	 */
+	@Test
+	public void indirectlyCyclicStructureShouldThrowJSONExceptionOnToString() {
+		JSONObject jo = new JSONObject();
+		JSONArray ja = new JSONArray();
+		jo.put("arr", ja);
+		ja.put(jo);
+
+		assertThrows(JSONException.class, () -> jo.toString(2));
+	}
+
+	/**
+	 * The no-arg toString() contract is to return null on serialization
+	 * failure; for a cyclic structure it must not crash the thread.
+	 */
+	@Test
+	public void selfReferentialObjectToStringShouldReturnNull() {
+		JSONObject jo = new JSONObject();
+		jo.put("self", jo);
+
+		assertNull(jo.toString());
+	}
+
+	/**
+	 * A deep but acyclic structure, well below the parser's nesting limit,
+	 * must continue to serialize.
+	 */
+	@Test
+	public void deepAcyclicStructureShouldStillSerialize() {
+		JSONObject jo = new JSONObject();
+		jo.put("leaf", 1);
+		for (int i = 0; i < 100; ++i) {
+			JSONObject parent = new JSONObject();
+			parent.put("child", jo);
+			jo = parent;
+		}
+
+		assertNotNull(jo.toString());
+	}
 }

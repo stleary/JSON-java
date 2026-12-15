@@ -3169,7 +3169,7 @@ public class JSONObject {
 
     @SuppressWarnings("resource")
     static final Writer writeValue(Writer writer, Object value,
-            int indentFactor, int indent) throws JSONException, IOException {
+            int indentFactor, int indent, int recursionDepth) throws JSONException, IOException {
         if (value == null || value.equals(null)) {
             writer.write("null");
         } else if (value instanceof JSONString) {
@@ -3187,17 +3187,17 @@ public class JSONObject {
         } else if (value instanceof Enum<?>) {
             writer.write(quote(((Enum<?>)value).name()));
         } else if (value instanceof JSONObject) {
-            ((JSONObject) value).write(writer, indentFactor, indent);
+            ((JSONObject) value).write(writer, indentFactor, indent, recursionDepth + 1);
         } else if (value instanceof JSONArray) {
-            ((JSONArray) value).write(writer, indentFactor, indent);
+            ((JSONArray) value).write(writer, indentFactor, indent, recursionDepth + 1);
         } else if (value instanceof Map) {
             Map<?, ?> map = (Map<?, ?>) value;
-            new JSONObject(map).write(writer, indentFactor, indent);
+            new JSONObject(map).write(writer, indentFactor, indent, recursionDepth + 1);
         } else if (value instanceof Collection) {
             Collection<?> coll = (Collection<?>) value;
-            new JSONArray(coll).write(writer, indentFactor, indent);
+            new JSONArray(coll).write(writer, indentFactor, indent, recursionDepth + 1);
         } else if (value.getClass().isArray()) {
-            new JSONArray(value).write(writer, indentFactor, indent);
+            new JSONArray(value).write(writer, indentFactor, indent, recursionDepth + 1);
         } else {
             quote(value.toString(), writer);
         }
@@ -3275,6 +3275,36 @@ public class JSONObject {
     @SuppressWarnings("resource")
     public Writer write(Writer writer, int indentFactor, int indent)
             throws JSONException {
+        return this.write(writer, indentFactor, indent, 0);
+    }
+
+    /**
+     * Implementation of {@link #write(Writer, int, int)} that carries the
+     * serialization nesting depth. Nested containers are written with
+     * {@code recursionDepth + 1}, so a cyclic structure raises a
+     * JSONException once the depth exceeds
+     * {@link ParserConfiguration#DEFAULT_MAXIMUM_NESTING_DEPTH} instead of
+     * exhausting the stack.
+     *
+     * @param writer
+     *            Writes the serialized JSON
+     * @param indentFactor
+     *            The number of spaces to add to each level of indentation.
+     * @param indent
+     *            The indentation of the top level.
+     * @param recursionDepth
+     *            The current serialization nesting depth; the top level is 0.
+     * @return The writer.
+     * @throws JSONException if the nesting depth limit is exceeded, a called
+     * function has an error, or a write error occurs
+     */
+    @SuppressWarnings("resource")
+    Writer write(Writer writer, int indentFactor, int indent, int recursionDepth)
+            throws JSONException {
+        if (recursionDepth > ParserConfiguration.DEFAULT_MAXIMUM_NESTING_DEPTH) {
+            throw new JSONException("JSONObject has reached serialization recursion depth limit of "
+                    + ParserConfiguration.DEFAULT_MAXIMUM_NESTING_DEPTH);
+        }
         try {
             boolean needsComma = false;
             final int length = this.length();
@@ -3289,9 +3319,9 @@ public class JSONObject {
                     writer.write(' ');
                 }
                 // might throw an exception
-                attemptWriteValue(writer, indentFactor, indent, entry, key);
+                attemptWriteValue(writer, indentFactor, indent, entry, key, recursionDepth);
             } else if (length != 0) {
-                writeContent(writer, indentFactor, indent, needsComma);
+                writeContent(writer, indentFactor, indent, needsComma, recursionDepth);
             }
             writer.write('}');
             return writer;
@@ -3313,7 +3343,7 @@ public class JSONObject {
      * @throws IOException
      *            If something goes wrong
      */
-    private void writeContent(Writer writer, int indentFactor, int indent, boolean needsComma) throws IOException {
+    private void writeContent(Writer writer, int indentFactor, int indent, boolean needsComma, int recursionDepth) throws IOException {
         final int newIndent = indent + indentFactor;
         for (final Entry<String,?> entry : this.entrySet()) {
             if (needsComma) {
@@ -3329,7 +3359,7 @@ public class JSONObject {
             if (indentFactor > 0) {
                 writer.write(' ');
             }
-            attemptWriteValue(writer, indentFactor, newIndent, entry, key);
+            attemptWriteValue(writer, indentFactor, newIndent, entry, key, recursionDepth);
             needsComma = true;
         }
         if (indentFactor > 0) {
@@ -3354,9 +3384,9 @@ public class JSONObject {
      * occurs
 
      */
-    private static void attemptWriteValue(Writer writer, int indentFactor, int indent, Entry<String, ?> entry, String key) {
+    private static void attemptWriteValue(Writer writer, int indentFactor, int indent, Entry<String, ?> entry, String key, int recursionDepth) {
         try{
-            writeValue(writer, entry.getValue(), indentFactor, indent);
+            writeValue(writer, entry.getValue(), indentFactor, indent, recursionDepth);
         } catch (Exception e) {
             throw new JSONException("Unable to write JSONObject value for key: " + key, e);
         }
