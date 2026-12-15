@@ -1618,4 +1618,16 @@ public class JSONArrayTest {
         assertTrue(exception.getMessage().contains(
                 "Unparsed characters found at end of input text"));
     }
+
+    /**
+     * A directly self-referential JSONArray must fail serialization with a
+     * JSONException instead of a StackOverflowError.
+     */
+    @Test
+    public void selfReferentialArrayShouldThrowJSONExceptionOnWrite() {
+        JSONArray ja = new JSONArray();
+        ja.put(ja);
+
+        assertThrows(JSONException.class, () -> ja.write(new StringWriter()));
+    }
 }

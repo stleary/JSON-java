@@ -1868,13 +1868,43 @@ public class JSONArray implements Iterable<Object> {
     @SuppressWarnings("resource")
     public Writer write(Writer writer, int indentFactor, int indent)
             throws JSONException {
+        return this.write(writer, indentFactor, indent, 0);
+    }
+
+    /**
+     * Implementation of {@link #write(Writer, int, int)} that carries the
+     * serialization nesting depth. Nested containers are written with
+     * {@code recursionDepth + 1}, so a cyclic structure raises a
+     * JSONException once the depth exceeds
+     * {@link ParserConfiguration#DEFAULT_MAXIMUM_NESTING_DEPTH} instead of
+     * exhausting the stack.
+     *
+     * @param writer
+     *            Writes the serialized JSON
+     * @param indentFactor
+     *            The number of spaces to add to each level of indentation.
+     * @param indent
+     *            The indentation of the top level.
+     * @param recursionDepth
+     *            The current serialization nesting depth; the top level is 0.
+     * @return The writer.
+     * @throws JSONException if the nesting depth limit is exceeded, a called
+     * function fails, or a write error occurs
+     */
+    @SuppressWarnings("resource")
+    Writer write(Writer writer, int indentFactor, int indent, int recursionDepth)
+            throws JSONException {
+        if (recursionDepth > ParserConfiguration.DEFAULT_MAXIMUM_NESTING_DEPTH) {
+            throw new JSONException("JSONArray has reached serialization recursion depth limit of "
+                    + ParserConfiguration.DEFAULT_MAXIMUM_NESTING_DEPTH);
+        }
         try {
             boolean needsComma = false;
             int length = this.length();
             writer.write('[');
 
             if (length == 1) {
-                writeArrayAttempt(writer, indentFactor, indent, 0);
+                writeArrayAttempt(writer, indentFactor, indent, 0, recursionDepth);
             } else if (length != 0) {
                 final int newIndent = indent + indentFactor;
 
@@ -1886,7 +1916,7 @@ public class JSONArray implements Iterable<Object> {
                         writer.write('\n');
                     }
                     JSONObject.indent(writer, newIndent);
-                    writeArrayAttempt(writer, indentFactor, newIndent, i);
+                    writeArrayAttempt(writer, indentFactor, newIndent, i, recursionDepth);
                     needsComma = true;
                 }
                 if (indentFactor > 0) {
@@ -1911,11 +1941,13 @@ public class JSONArray implements Iterable<Object> {
      *            The indentation of the top level.
      * @param i
      *            Index in array to be added
+     * @param recursionDepth
+     *            The current serialization nesting depth
      */
-    private void writeArrayAttempt(Writer writer, int indentFactor, int indent, int i) {
+    private void writeArrayAttempt(Writer writer, int indentFactor, int indent, int i, int recursionDepth) {
         try {
             JSONObject.writeValue(writer, this.myArrayList.get(i),
-                    indentFactor, indent);
+                    indentFactor, indent, recursionDepth);
         } catch (Exception e) {
             throw new JSONException("Unable to write JSONArray value at index: " + i, e);
         }
