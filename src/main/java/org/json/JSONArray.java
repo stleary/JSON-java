@@ -318,6 +318,31 @@ public class JSONArray implements Iterable<Object> {
     }
 
     /**
+     * Construct a JSONArray from an array, applying the given configuration
+     * to the elements it wraps.
+     *
+     * @param array
+     *            Array. If the parameter passed is null, or not an array, an
+     *            exception will be thrown.
+     * @param recursionDepth
+     *            Variable for tracking the count of nested object creations.
+     * @param jsonParserConfiguration
+     *            Variable to pass parser custom configuration for json parsing.
+     * @throws JSONException
+     *            If not an array or if an array value is non-finite number.
+     * @throws NullPointerException
+     *            Thrown if the array parameter is null.
+     */
+    JSONArray(Object array, int recursionDepth, JSONParserConfiguration jsonParserConfiguration) throws JSONException {
+        this();
+        if (!array.getClass().isArray()) {
+            throw new JSONException(
+                    "JSONArray initial value should be a string or collection or array.");
+        }
+        this.addAll(array, true, recursionDepth, jsonParserConfiguration);
+    }
+
+    /**
      * Construct a JSONArray with the specified initial capacity.
      *
      * @param initialCapacity
