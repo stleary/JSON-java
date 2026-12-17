@@ -50,7 +50,7 @@ subprojects {
 }
 
 group = 'org.json'
-version = 'v20260814-SNAPSHOT'
+version = 'v20261213-SNAPSHOT'
 description = 'JSON in Java'
 sourceCompatibility = '1.8'
 
