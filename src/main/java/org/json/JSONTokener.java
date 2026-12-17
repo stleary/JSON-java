@@ -563,8 +563,65 @@ public class JSONTokener {
                 // Strict mode only allows strings with explicit double quotes
                 throw this.syntaxError(String.format("Strict mode error: Value '%s' is not surrounded by quotes", obj));
             }
+            else if (obj instanceof Number && !isValidJsonNumber(string)) {
+                // Strict mode only allows numbers that follow the JSON number grammar
+                throw this.syntaxError(String.format("Strict mode error: Value '%s' is not a valid JSON number", string));
+            }
         }
         return obj;
+    }
+
+    /**
+     * Checks that a string follows the JSON number grammar of RFC 8259:
+     * an optional minus sign, an integer part without leading zeros, an
+     * optional fraction with at least one digit, and an optional exponent
+     * with at least one digit.
+     *
+     * @param string the string to check
+     * @return true if the string is a valid JSON number
+     */
+    private static boolean isValidJsonNumber(String string) {
+        int length = string.length();
+        int i = 0;
+        if (i < length && string.charAt(i) == '-') {
+            i++;
+        }
+        if (i >= length || !isDigit(string.charAt(i))) {
+            return false;
+        }
+        if (string.charAt(i) == '0') {
+            i++;
+        } else {
+            while (i < length && isDigit(string.charAt(i))) {
+                i++;
+            }
+        }
+        if (i < length && string.charAt(i) == '.') {
+            i++;
+            if (i >= length || !isDigit(string.charAt(i))) {
+                return false;
+            }
+            while (i < length && isDigit(string.charAt(i))) {
+                i++;
+            }
+        }
+        if (i < length && (string.charAt(i) == 'e' || string.charAt(i) == 'E')) {
+            i++;
+            if (i < length && (string.charAt(i) == '+' || string.charAt(i) == '-')) {
+                i++;
+            }
+            if (i >= length || !isDigit(string.charAt(i))) {
+                return false;
+            }
+            while (i < length && isDigit(string.charAt(i))) {
+                i++;
+            }
+        }
+        return i == length;
+    }
+
+    private static boolean isDigit(char c) {
+        return c >= '0' && c <= '9';
     }
 
 

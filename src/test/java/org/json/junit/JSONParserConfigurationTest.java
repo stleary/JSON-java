@@ -643,6 +643,39 @@ public class JSONParserConfigurationTest {
         assertEquals("Strict mode error: Unparsed characters found at end of input text at 11 [character 12 line 1]", exception.getMessage());
     }
 
+    @Test
+    public void givenNonCompliantNumbers_testStrictModeTrue_shouldThrowJsonException() {
+        JSONParserConfiguration strictMode = new JSONParserConfiguration().withStrictMode(true);
+        String[] nonCompliantNumbers = {"00.5", "-00.5", "01e2", "-01.0", "1.e3", "1.5f", "1.5D", "1e5d", "-0x1.0p3"};
+        for (String number : nonCompliantNumbers) {
+            String arrayText = "[" + number + "]";
+            JSONException je = assertThrows("expected strict mode error for " + arrayText,
+                    JSONException.class, () -> new JSONArray(arrayText, strictMode));
+            assertEquals("Strict mode error: Value '" + number + "' is not a valid JSON number at "
+                    + (number.length() + 1) + " [character " + (number.length() + 2) + " line 1]", je.getMessage());
+
+            String objectText = "{\"a\":" + number + "}";
+            assertThrows("expected strict mode error for " + objectText,
+                    JSONException.class, () -> new JSONObject(objectText, strictMode));
+
+            // the lenient parser still accepts these values
+            assertEquals(1, new JSONArray(arrayText, new JSONParserConfiguration().withStrictMode(false)).length());
+        }
+    }
+
+    @Test
+    public void givenCompliantNumbers_testStrictModeTrue_shouldNotThrowJsonException() {
+        JSONParserConfiguration strictMode = new JSONParserConfiguration().withStrictMode(true);
+        String[] compliantNumbers = {"0", "-0", "0.5", "-0.5", "10", "1.25", "1e5", "1E+5", "1e-5", "-0.0e-0",
+                "123456789012345678901234567890", "1.5e300"};
+        for (String number : compliantNumbers) {
+            JSONArray jsonArray = new JSONArray("[" + number + "]", strictMode);
+            assertTrue("expected a number for " + number, jsonArray.get(0) instanceof Number);
+            JSONObject jsonObject = new JSONObject("{\"a\":" + number + "}", strictMode);
+            assertTrue("expected a number for " + number, jsonObject.get("a") instanceof Number);
+        }
+    }
+
     /**
      * This method contains short but focused use-case samples and is exclusively used to test strictMode unit tests in
      * this class.
