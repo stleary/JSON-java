@@ -589,20 +589,11 @@ public class JSONTokener {
         if (i >= length || !isDigit(string.charAt(i))) {
             return false;
         }
-        if (string.charAt(i) == '0') {
-            i++;
-        } else {
-            while (i < length && isDigit(string.charAt(i))) {
-                i++;
-            }
-        }
+        i = string.charAt(i) == '0' ? i + 1 : skipDigits(string, i);
         if (i < length && string.charAt(i) == '.') {
-            i++;
-            if (i >= length || !isDigit(string.charAt(i))) {
+            i = skipRequiredDigits(string, i + 1);
+            if (i < 0) {
                 return false;
-            }
-            while (i < length && isDigit(string.charAt(i))) {
-                i++;
             }
         }
         if (i < length && (string.charAt(i) == 'e' || string.charAt(i) == 'E')) {
@@ -610,14 +601,31 @@ public class JSONTokener {
             if (i < length && (string.charAt(i) == '+' || string.charAt(i) == '-')) {
                 i++;
             }
-            if (i >= length || !isDigit(string.charAt(i))) {
+            i = skipRequiredDigits(string, i);
+            if (i < 0) {
                 return false;
-            }
-            while (i < length && isDigit(string.charAt(i))) {
-                i++;
             }
         }
         return i == length;
+    }
+
+    /**
+     * Returns the index of the first non-digit character at or after start.
+     */
+    private static int skipDigits(String string, int start) {
+        int i = start;
+        while (i < string.length() && isDigit(string.charAt(i))) {
+            i++;
+        }
+        return i;
+    }
+
+    /**
+     * Like skipDigits, but returns -1 if there is no digit at start.
+     */
+    private static int skipRequiredDigits(String string, int start) {
+        int end = skipDigits(string, start);
+        return end == start ? -1 : end;
     }
 
     private static boolean isDigit(char c) {
