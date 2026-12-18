@@ -1617,6 +1617,7 @@ public class XMLTest {
             String value = "a" + (char) cp + "b";
             assertEquals(value, XML.unescape(XML.escape(value)));
             assertEquals(value, XML.unescape("a&#" + cp + ";b"));
+            assertEquals(value, XML.unescape("a&#x" + Integer.toHexString(cp) + ";b"));
             assertEquals(value, XML.toJSONObject(XML.toString(
                     new JSONObject().put("msg", value))).getString("msg"));
         }
