@@ -11,9 +11,12 @@ import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 
 /**
@@ -1868,13 +1871,44 @@ public class JSONArray implements Iterable<Object> {
     @SuppressWarnings("resource")
     public Writer write(Writer writer, int indentFactor, int indent)
             throws JSONException {
+        return this.write(writer, indentFactor, indent,
+                Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>()));
+    }
+
+    /**
+     * Implementation of {@link #write(Writer, int, int)} that tracks the
+     * containers that are currently being written. Nested containers receive
+     * the same set, so a cyclic structure is detected by identity when one of
+     * its own containers is reached again, and raises a JSONException instead
+     * of exhausting the stack. Structures deeper than any fixed limit, such
+     * as documents the library can parse, still serialize.
+     *
+     * @param writer
+     *            Writes the serialized JSON
+     * @param indentFactor
+     *            The number of spaces to add to each level of indentation.
+     * @param indent
+     *            The indentation of the top level.
+     * @param activeContainers
+     *            The containers that are currently being written; must have
+     *            identity semantics
+     * @return The writer.
+     * @throws JSONException if a cyclic structure is detected, a called
+     * function fails, or a write error occurs
+     */
+    @SuppressWarnings("resource")
+    Writer write(Writer writer, int indentFactor, int indent, Set<Object> activeContainers)
+            throws JSONException {
+        if (!activeContainers.add(this)) {
+            throw new JSONCyclicException("Cyclic reference detected while writing a JSONArray");
+        }
         try {
             boolean needsComma = false;
             int length = this.length();
             writer.write('[');
 
             if (length == 1) {
-                writeArrayAttempt(writer, indentFactor, indent, 0);
+                writeArrayAttempt(writer, indentFactor, indent, 0, activeContainers);
             } else if (length != 0) {
                 final int newIndent = indent + indentFactor;
 
@@ -1886,7 +1920,7 @@ public class JSONArray implements Iterable<Object> {
                         writer.write('\n');
                     }
                     JSONObject.indent(writer, newIndent);
-                    writeArrayAttempt(writer, indentFactor, newIndent, i);
+                    writeArrayAttempt(writer, indentFactor, newIndent, i, activeContainers);
                     needsComma = true;
                 }
                 if (indentFactor > 0) {
@@ -1898,6 +1932,8 @@ public class JSONArray implements Iterable<Object> {
             return writer;
         } catch (IOException e) {
             throw new JSONException(e);
+        } finally {
+            activeContainers.remove(this);
         }
     }
 
@@ -1911,11 +1947,18 @@ public class JSONArray implements Iterable<Object> {
      *            The indentation of the top level.
      * @param i
      *            Index in array to be added
+     * @param activeContainers
+     *            The containers that are currently being written; must have
+     *            identity semantics
      */
-    private void writeArrayAttempt(Writer writer, int indentFactor, int indent, int i) {
+    private void writeArrayAttempt(Writer writer, int indentFactor, int indent, int i, Set<Object> activeContainers) {
         try {
             JSONObject.writeValue(writer, this.myArrayList.get(i),
-                    indentFactor, indent);
+                    indentFactor, indent, activeContainers);
+        } catch (JSONCyclicException e) {
+            // Rethrow as-is: the cycle exception must not be wrapped again at
+            // every nesting level, so the reported cause chain stays short.
+            throw e;
         } catch (Exception e) {
             throw new JSONException("Unable to write JSONArray value at index: " + i, e);
         }
