@@ -896,7 +896,9 @@ public class JSONObject {
             if (object instanceof Number) {
                 return (Number)object;
             }
-            return stringToNumber(object.toString());
+            final String numberString = object.toString();
+            checkNumberStringLength(numberString);
+            return stringToNumber(numberString);
         } catch (Exception e) {
             throw wrongValueFormatException(key, "number", object, e);
         }
@@ -1409,7 +1411,9 @@ public class JSONObject {
         }
         // don't check if it's a string in case of unchecked Number subclasses
         try {
-            return new BigDecimal(val.toString());
+            final String numberString = val.toString();
+            checkNumberStringLength(numberString);
+            return new BigDecimal(numberString);
         } catch (Exception e) {
             return defaultValue;
         }
@@ -1531,6 +1535,12 @@ public class JSONObject {
              * that type cast support that may truncate the decimal.
              */
             final String valStr = val.toString();
+            // Same ceiling as the parse-time maxNumberLength guard: do not build
+            // a BigInteger/BigDecimal from a string longer than maxNumberLength.
+            if (maxNumberLength != ParserConfiguration.UNDEFINED_MAXIMUM_NUMBER_LENGTH
+                    && valStr.length() > maxNumberLength) {
+                return defaultValue;
+            }
             if(isDecimalNotation(valStr)) {
                 BigDecimal bd = new BigDecimal(valStr);
                 if (maxNumberLength != ParserConfiguration.UNDEFINED_MAXIMUM_NUMBER_LENGTH
@@ -1891,7 +1901,9 @@ public class JSONObject {
         }
 
         try {
-            return stringToNumber(val.toString());
+            final String numberString = val.toString();
+            checkNumberStringLength(numberString);
+            return stringToNumber(numberString);
         } catch (Exception e) {
             return defaultValue;
         }
@@ -2847,6 +2859,25 @@ public class JSONObject {
             }
         }
         return string;
+    }
+
+    /**
+     * Rejects a string that is longer than
+     * {@link ParserConfiguration#DEFAULT_MAX_NUMBER_LENGTH} before it is converted
+     * to a number. Parsing already keeps over-long numeric literals as strings;
+     * this applies the same ceiling when a string value is converted later by a
+     * numeric accessor, because BigInteger and BigDecimal construction time grows
+     * faster than linearly with the number of digits.
+     *
+     * @param val string that is about to be converted to a number
+     * @throws NumberFormatException if the string is longer than the default
+     *      maximum number length
+     */
+    static void checkNumberStringLength(final String val) throws NumberFormatException {
+        if (val.length() > ParserConfiguration.DEFAULT_MAX_NUMBER_LENGTH) {
+            throw new NumberFormatException("number string is longer than the maximum of "
+                    + ParserConfiguration.DEFAULT_MAX_NUMBER_LENGTH + " characters.");
+        }
     }
 
     /**
