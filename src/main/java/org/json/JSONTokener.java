@@ -581,32 +581,49 @@ public class JSONTokener {
      * @return true if the string is a valid JSON number
      */
     private static boolean isValidJsonNumber(String string) {
-        int length = string.length();
-        int i = 0;
-        if (i < length && string.charAt(i) == '-') {
+        int i = string.startsWith("-") ? 1 : 0;
+        i = skipIntegerPart(string, i);
+        i = skipFractionPart(string, i);
+        i = skipExponentPart(string, i);
+        return i == string.length();
+    }
+
+    /**
+     * Skips the integer part of a JSON number: a single 0, or a non-zero
+     * digit followed by more digits. Returns -1 if there is none at start.
+     */
+    private static int skipIntegerPart(String string, int start) {
+        if (start >= string.length() || !isDigit(string.charAt(start))) {
+            return -1;
+        }
+        return string.charAt(start) == '0' ? start + 1 : skipDigits(string, start);
+    }
+
+    /**
+     * Skips an optional fraction: a '.' followed by at least one digit.
+     * Returns -1 if the '.' has no digits after it, and passes -1 through.
+     */
+    private static int skipFractionPart(String string, int start) {
+        if (start < 0 || start >= string.length() || string.charAt(start) != '.') {
+            return start;
+        }
+        return skipRequiredDigits(string, start + 1);
+    }
+
+    /**
+     * Skips an optional exponent: 'e' or 'E', an optional sign, and at least
+     * one digit. Returns -1 if the exponent has no digits, and passes -1 through.
+     */
+    private static int skipExponentPart(String string, int start) {
+        if (start < 0 || start >= string.length()
+                || (string.charAt(start) != 'e' && string.charAt(start) != 'E')) {
+            return start;
+        }
+        int i = start + 1;
+        if (i < string.length() && (string.charAt(i) == '+' || string.charAt(i) == '-')) {
             i++;
         }
-        if (i >= length || !isDigit(string.charAt(i))) {
-            return false;
-        }
-        i = string.charAt(i) == '0' ? i + 1 : skipDigits(string, i);
-        if (i < length && string.charAt(i) == '.') {
-            i = skipRequiredDigits(string, i + 1);
-            if (i < 0) {
-                return false;
-            }
-        }
-        if (i < length && (string.charAt(i) == 'e' || string.charAt(i) == 'E')) {
-            i++;
-            if (i < length && (string.charAt(i) == '+' || string.charAt(i) == '-')) {
-                i++;
-            }
-            i = skipRequiredDigits(string, i);
-            if (i < 0) {
-                return false;
-            }
-        }
-        return i == length;
+        return skipRequiredDigits(string, i);
     }
 
     /**
