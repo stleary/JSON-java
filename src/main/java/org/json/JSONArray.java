@@ -438,7 +438,9 @@ public class JSONArray implements Iterable<Object> {
             if (object instanceof Number) {
                 return (Number)object;
             }
-            return JSONObject.stringToNumber(object.toString());
+            final String numberString = object.toString();
+            JSONObject.checkNumberStringLength(numberString);
+            return JSONObject.stringToNumber(numberString);
         } catch (Exception e) {
             throw wrongValueFormatException(index, "number", object, e);
         }
@@ -1213,6 +1215,7 @@ public class JSONArray implements Iterable<Object> {
         
         if (val instanceof String) {
             try {
+                JSONObject.checkNumberStringLength((String) val);
                 return JSONObject.stringToNumber((String) val);
             } catch (Exception e) {
                 return defaultValue;
