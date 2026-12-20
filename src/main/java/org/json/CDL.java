@@ -230,8 +230,9 @@ public class CDL {
     }
 
     /**
-     * Append a row value surrounded by quotes, omitting characters that should
-     * not appear inside the quoted value.
+     * Append a row value surrounded by quotes, doubling embedded quotes and
+     * omitting control characters that should not appear inside the quoted
+     * value.
      *
      * @param sb the destination buffer
      * @param value the value to append
@@ -241,7 +242,10 @@ public class CDL {
         int length = value.length();
         for (int j = 0; j < length; j += 1) {
             char c = value.charAt(j);
-            if (c >= ' ' && c != '"') {
+            if (c == '"') {
+                // escape an embedded quote by doubling it, as the parser expects
+                sb.append("\"\"");
+            } else if (c >= ' ') {
                 sb.append(c);
             }
         }
