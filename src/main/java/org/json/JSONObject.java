@@ -1411,7 +1411,7 @@ public class JSONObject {
         }
         // don't check if it's a string in case of unchecked Number subclasses
         try {
-            final String numberString = val.toString();
+            final String numberString = String.valueOf(val);
             checkNumberStringLength(numberString);
             return new BigDecimal(numberString);
         } catch (Exception e) {
@@ -1901,7 +1901,7 @@ public class JSONObject {
         }
 
         try {
-            final String numberString = val.toString();
+            final String numberString = String.valueOf(val);
             checkNumberStringLength(numberString);
             return stringToNumber(numberString);
         } catch (Exception e) {
