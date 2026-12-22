@@ -1408,6 +1408,84 @@ public class JSONObjectTest {
 	}
 
 	/**
+	 * A long digit string stored as a JSON string value must not be converted to a
+	 * BigInteger / BigDecimal by the numeric accessors. Parsing keeps over-long
+	 * numeric literals as strings (maxNumberLength); the accessors must apply the
+	 * same ceiling, otherwise the conversion cost is only moved one call later.
+	 */
+	@Test(timeout = 5000)
+	public void numericAccessorsRejectOverlongNumberStrings() {
+		StringBuilder digits = new StringBuilder();
+		for (int i = 0; i < 200000; i++) {
+			digits.append('7');
+		}
+		String longDigits = digits.toString();
+		String atLimit = longDigits.substring(0, ParserConfiguration.DEFAULT_MAX_NUMBER_LENGTH);
+		String overLimit = longDigits.substring(0, ParserConfiguration.DEFAULT_MAX_NUMBER_LENGTH + 1);
+
+		JSONObject jo = new JSONObject();
+		jo.put("long", longDigits);
+		jo.put("longDecimal", "1." + longDigits);
+		jo.put("atLimit", atLimit);
+		jo.put("overLimit", overLimit);
+		jo.put("small", "12345");
+		JSONArray ja = new JSONArray();
+		ja.put(longDigits);
+		ja.put(atLimit);
+		ja.put("12345");
+
+		// over-long strings are not converted
+		assertNull("optNumber", jo.optNumber("long", null));
+		assertNull("optNumber decimal", jo.optNumber("longDecimal", null));
+		assertNull("optNumber one over the limit", jo.optNumber("overLimit", null));
+		assertNull("optBigInteger", jo.optBigInteger("long", null));
+		assertNull("optBigDecimal", jo.optBigDecimal("long", null));
+		assertNull("optBigDecimal decimal", jo.optBigDecimal("longDecimal", null));
+		assertNull("array optNumber", ja.optNumber(0, null));
+		assertNull("array optBigInteger", ja.optBigInteger(0, null));
+		assertNull("array optBigDecimal", ja.optBigDecimal(0, null));
+		try {
+			jo.getNumber("long");
+			fail("getNumber should throw for an over-long number string");
+		} catch (JSONException expected) {
+			// expected
+		}
+		try {
+			jo.getBigInteger("long");
+			fail("getBigInteger should throw for an over-long number string");
+		} catch (JSONException expected) {
+			// expected
+		}
+		try {
+			jo.getBigDecimal("long");
+			fail("getBigDecimal should throw for an over-long number string");
+		} catch (JSONException expected) {
+			// expected
+		}
+		try {
+			ja.getNumber(0);
+			fail("array getNumber should throw for an over-long number string");
+		} catch (JSONException expected) {
+			// expected
+		}
+
+		// strings up to the limit still convert
+		assertEquals("getNumber at the limit", new BigInteger(atLimit), jo.getNumber("atLimit"));
+		assertEquals("getBigInteger at the limit", new BigInteger(atLimit), jo.getBigInteger("atLimit"));
+		assertEquals("getBigDecimal at the limit", new BigDecimal(atLimit), jo.getBigDecimal("atLimit"));
+		assertEquals("array getNumber at the limit", new BigInteger(atLimit), ja.getNumber(1));
+		assertEquals("small getNumber", Integer.valueOf(12345), jo.getNumber("small"));
+		assertEquals("small array optNumber", Integer.valueOf(12345), ja.optNumber(2, null));
+
+		// a raised maxNumberLength is honoured by the configurable overloads
+		JSONParserConfiguration cfg2000 = new JSONParserConfiguration().withMaxNumberLength(2000);
+		assertEquals("getBigInteger over the default with maxNumberLength=2000",
+				new BigInteger(overLimit), jo.getBigInteger("overLimit", cfg2000));
+		assertNull("optBigInteger still bounded by maxNumberLength=2000",
+				jo.optBigInteger("long", null, cfg2000));
+	}
+
+	/**
 	 * Verifies that the JSONParserConfiguration.maxNumberLength setting is honoured
 	 * by the getBigInteger / optBigInteger overloads on JSONObject and JSONArray.
 	 */
