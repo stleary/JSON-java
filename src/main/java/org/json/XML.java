@@ -183,13 +183,7 @@ public class XML {
          *
          * any Unicode character, excluding the surrogate blocks, FFFE, and FFFF.
          */
-        // The C1 control characters (#x7F-#x9F) fall inside [#x20-#xD7FF] and
-        // are therefore legal XML 1.0 characters, but this class has always
-        // rejected &#NN; references to them while parsing. Keeping them
-        // rejected here keeps the parse result of this fix identical to the
-        // previous release; accepting them would be a separate behaviour
-        // change (see #1093).
-        if (Character.isISOControl(cp)) {
+        if (cp < 0x20) {
             return cp == 0x9 || cp == 0xA || cp == 0xD;
         }
         return (cp >= 0x20 && cp <= 0xD7FF)
