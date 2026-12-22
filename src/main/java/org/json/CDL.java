@@ -224,7 +224,7 @@ public class CDL {
         boolean containsNewline = value.indexOf('\n') >= 0;
         boolean containsCarriageReturn = value.indexOf('\r') >= 0;
         boolean containsNullCharacter = value.indexOf(0) >= 0;
-        boolean startsWithQuote = value.charAt(0) == '"';
+        boolean startsWithQuote = value.charAt(0) == '"' || value.charAt(0) == '\'';
         return containsDelimiter || containsNewline || containsCarriageReturn ||
                 containsNullCharacter || startsWithQuote;
     }

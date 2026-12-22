@@ -402,4 +402,52 @@ public class CDLTest {
         assertEquals("\"start", parsed.getJSONObject(0).getString("b"));
     }
 
+    /**
+     * A value that starts with a single quote must survive a CDL.toString round trip.
+     */
+    @Test
+    public void leadingSingleQuoteRoundTrip() {
+        JSONArray jsonArray = new JSONArray();
+        jsonArray.put(new JSONObject().put("era", "'90s"));
+        String cdl = CDL.toString(jsonArray);
+        assertEquals("era\n\"'90s\"\n", cdl);
+        assertEquals("'90s", CDL.toJSONArray(cdl).getJSONObject(0).getString("era"));
+    }
+
+    /**
+     * A value wrapped in single quotes must keep them in a CDL.toString round trip.
+     */
+    @Test
+    public void enclosingSingleQuotesRoundTrip() {
+        JSONArray jsonArray = new JSONArray();
+        jsonArray.put(new JSONObject().put("era", "'a'"));
+        String cdl = CDL.toString(jsonArray);
+        assertEquals("era\n\"'a'\"\n", cdl);
+        assertEquals("'a'", CDL.toJSONArray(cdl).getJSONObject(0).getString("era"));
+    }
+
+    /**
+     * A column name that starts with a single quote must survive a CDL.toString round trip.
+     */
+    @Test
+    public void leadingSingleQuoteInNameRoundTrip() {
+        JSONArray jsonArray = new JSONArray();
+        jsonArray.put(new JSONObject().put("'k", "1"));
+        String cdl = CDL.toString(jsonArray);
+        assertEquals("\"'k\"\n1\n", cdl);
+        assertEquals("1", CDL.toJSONArray(cdl).getJSONObject(0).getString("'k"));
+    }
+
+    /**
+     * A single quote that is not the first character does not need quoting.
+     */
+    @Test
+    public void innerSingleQuoteIsNotQuoted() {
+        JSONArray jsonArray = new JSONArray();
+        jsonArray.put(new JSONObject().put("name", "O'Brien"));
+        String cdl = CDL.toString(jsonArray);
+        assertEquals("name\nO'Brien\n", cdl);
+        assertEquals("O'Brien", CDL.toJSONArray(cdl).getJSONObject(0).getString("name"));
+    }
+
 }
