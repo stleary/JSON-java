@@ -197,4 +197,104 @@ public class HTTPTest {
         Util.compareActualVsExpectedJsonObjects(jsonObject,expectedJsonObject);
         Util.compareActualVsExpectedJsonObjects(finalJsonObject,expectedJsonObject);
     }
+
+    /**
+     * Call HTTP.toJSONObject() with the string that HTTP.toString() wrote
+     * for a request. It has CRLF line ends and ends with an empty line.
+     */
+    @Test
+    public void readHTTPRequestWrittenByToString() {
+        JSONObject jsonObject = new JSONObject()
+                .put("Method", "POST")
+                .put("Request-URI", "/enlighten/calais.asmx")
+                .put("HTTP-Version", "HTTP/1.1")
+                .put("Host", "api.opencalais.com")
+                .put("Content-Length", "100");
+        JSONObject finalJsonObject = HTTP.toJSONObject(HTTP.toString(jsonObject));
+        Util.compareActualVsExpectedJsonObjects(finalJsonObject, jsonObject);
+    }
+
+    /**
+     * Call HTTP.toJSONObject() with the string that HTTP.toString() wrote
+     * for a response. It has CRLF line ends and ends with an empty line.
+     */
+    @Test
+    public void readHTTPResponseWrittenByToString() {
+        JSONObject jsonObject = new JSONObject()
+                .put("HTTP-Version", "HTTP/1.1")
+                .put("Status-Code", "200")
+                .put("Reason-Phrase", "OK")
+                .put("Content-Type", "text/xml; charset=utf-8")
+                .put("Content-Length", "100");
+        JSONObject finalJsonObject = HTTP.toJSONObject(HTTP.toString(jsonObject));
+        Util.compareActualVsExpectedJsonObjects(finalJsonObject, jsonObject);
+    }
+
+    /**
+     * Call HTTP.toJSONObject() with a request that has CRLF line ends and
+     * ends with an empty line.
+     */
+    @Test
+    public void crlfHTTPRequestEndingWithEmptyLine() {
+        String httpStr =
+            "GET / HTTP/1.1\r\n"+
+            "Host: example.org\r\n"+
+            "Accept: text/html\r\n"+
+            "\r\n";
+        String expectedHTTPStr =
+            "{"+
+            "\"Method\":\"GET\","+
+            "\"Request-URI\":\"/\","+
+            "\"HTTP-Version\":\"HTTP/1.1\","+
+            "\"Host\":\"example.org\","+
+            "\"Accept\":\"text/html\"}";
+        JSONObject jsonObject = HTTP.toJSONObject(httpStr);
+        JSONObject expectedJsonObject = new JSONObject(expectedHTTPStr);
+        Util.compareActualVsExpectedJsonObjects(jsonObject,expectedJsonObject);
+    }
+
+    /**
+     * Call HTTP.toJSONObject() with a request that has LF line ends and
+     * ends with an empty line.
+     */
+    @Test
+    public void lfHTTPRequestEndingWithEmptyLine() {
+        String httpStr =
+            "GET / HTTP/1.1\n"+
+            "Host: example.org\n"+
+            "Accept: text/html\n"+
+            "\n";
+        String expectedHTTPStr =
+            "{"+
+            "\"Method\":\"GET\","+
+            "\"Request-URI\":\"/\","+
+            "\"HTTP-Version\":\"HTTP/1.1\","+
+            "\"Host\":\"example.org\","+
+            "\"Accept\":\"text/html\"}";
+        JSONObject jsonObject = HTTP.toJSONObject(httpStr);
+        JSONObject expectedJsonObject = new JSONObject(expectedHTTPStr);
+        Util.compareActualVsExpectedJsonObjects(jsonObject,expectedJsonObject);
+    }
+
+    /**
+     * Call HTTP.toJSONObject() with a response header that is followed by
+     * a body. The empty line ends the header, so the body is not read.
+     */
+    @Test
+    public void httpResponseFollowedByBody() {
+        String httpStr =
+            "HTTP/1.1 200 OK\r\n"+
+            "Content-Type: text/plain\r\n"+
+            "\r\n"+
+            "Note: this line is the body";
+        String expectedHTTPStr =
+            "{"+
+            "\"HTTP-Version\":\"HTTP/1.1\","+
+            "\"Status-Code\":\"200\","+
+            "\"Reason-Phrase\":\"OK\","+
+            "\"Content-Type\":\"text/plain\"}";
+        JSONObject jsonObject = HTTP.toJSONObject(httpStr);
+        JSONObject expectedJsonObject = new JSONObject(expectedHTTPStr);
+        Util.compareActualVsExpectedJsonObjects(jsonObject,expectedJsonObject);
+    }
 }

@@ -81,6 +81,17 @@ public class HTTP {
 // Fields
 
         while (x.more()) {
+            char previous = x.getPrevious();
+            char c = x.next();
+            if (previous == '\r' && c == '\n') {
+                // the second character of a CRLF line end
+                continue;
+            }
+            if ((previous == '\r' || previous == '\n') && (c == '\r' || c == '\n')) {
+                // an empty line ends the header
+                break;
+            }
+            x.back();
             String name = x.nextTo(':');
             x.next(':');
             jo.put(name, x.nextTo('\0'));
