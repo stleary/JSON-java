@@ -26,6 +26,50 @@ import org.junit.Test;
  */
 public class JSONTokenerTest {
 
+    @Test
+    public void skipToMissingCharacterPreservesEndState() {
+        JSONTokener tokener = new JSONTokener("abc");
+        assertEquals(0, tokener.skipTo('z'));
+        assertFalse(tokener.end());
+        assertEquals('a', tokener.next());
+    }
+
+    @Test
+    public void skipToMissingCharacterPreservesBackedUpCharacter() {
+        JSONTokener tokener = new JSONTokener("abc");
+        assertEquals('a', tokener.next());
+        tokener.back();
+        assertEquals(0, tokener.skipTo('z'));
+        assertEquals('a', tokener.next());
+        assertEquals('b', tokener.next());
+    }
+
+    @Test
+    public void skipToMissingCharacterPreservesLineTracking() {
+        String[] inputs = {"abc", "a\rb\ncc", "a\r\nbb\rccc", "\r\nabc\n"};
+        for (String input : inputs) {
+            for (int offset = 0; offset <= input.length(); offset++) {
+                JSONTokener expected = new JSONTokener(input);
+                JSONTokener actual = new JSONTokener(input);
+                for (int i = 0; i < offset; i++) {
+                    expected.next();
+                    actual.next();
+                }
+                assertEquals(0, actual.skipTo('z'));
+                if (offset > 0) {
+                    expected.back();
+                    actual.back();
+                    assertEquals(expected.toString(), actual.toString());
+                    assertEquals(expected.next(), actual.next());
+                }
+                for (int i = offset; i < input.length(); i++) {
+                    assertEquals(expected.next(), actual.next());
+                    assertEquals(expected.toString(), actual.toString());
+                }
+            }
+        }
+    }
+
     /**
      * verify that back() fails as expected.
      * @throws IOException thrown if something unexpected happens.

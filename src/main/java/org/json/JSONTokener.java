@@ -583,6 +583,10 @@ public class JSONTokener {
             long startIndex = this.index;
             long startCharacter = this.character;
             long startLine = this.line;
+            long startCharacterPreviousLine = this.characterPreviousLine;
+            char startPrevious = this.previous;
+            boolean startUsePrevious = this.usePrevious;
+            boolean startEof = this.eof;
             this.reader.mark(1000000);
             do {
                 c = this.next();
@@ -594,6 +598,10 @@ public class JSONTokener {
                     this.index = startIndex;
                     this.character = startCharacter;
                     this.line = startLine;
+                    this.characterPreviousLine = startCharacterPreviousLine;
+                    this.previous = startPrevious;
+                    this.usePrevious = startUsePrevious;
+                    this.eof = startEof;
                     return 0;
                 }
             } while (c != to);
