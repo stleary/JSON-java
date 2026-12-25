@@ -583,7 +583,13 @@ public class JSONTokener {
     private static boolean isValidJsonNumber(String string) {
         int i = string.startsWith("-") ? 1 : 0;
         i = skipIntegerPart(string, i);
+        if (i == -1) {
+            return false;
+        }
         i = skipFractionPart(string, i);
+        if (i == -1) {
+            return false;
+        }
         i = skipExponentPart(string, i);
         return i == string.length();
     }
@@ -593,18 +599,23 @@ public class JSONTokener {
      * digit followed by more digits. Returns -1 if there is none at start.
      */
     private static int skipIntegerPart(String string, int start) {
-        if (start >= string.length() || !isDigit(string.charAt(start))) {
+        if (start >= string.length()) {
             return -1;
         }
-        return string.charAt(start) == '0' ? start + 1 : skipDigits(string, start);
+        char c = string.charAt(start);
+        if (c >= '0' && c <= '9') {
+            return c == '0' ? start + 1 : skipDigits(string, start);
+        }
+        return -1;
     }
 
     /**
      * Skips an optional fraction: a '.' followed by at least one digit.
-     * Returns -1 if the '.' has no digits after it, and passes -1 through.
+     * Returns start if there is no fraction, or -1 if the '.' has no digits
+     * after it.
      */
     private static int skipFractionPart(String string, int start) {
-        if (start < 0 || start >= string.length() || string.charAt(start) != '.') {
+        if (start >= string.length() || string.charAt(start) != '.') {
             return start;
         }
         return skipRequiredDigits(string, start + 1);
@@ -612,10 +623,11 @@ public class JSONTokener {
 
     /**
      * Skips an optional exponent: 'e' or 'E', an optional sign, and at least
-     * one digit. Returns -1 if the exponent has no digits, and passes -1 through.
+     * one digit. Returns start if there is no exponent, or -1 if the exponent
+     * has no digits.
      */
     private static int skipExponentPart(String string, int start) {
-        if (start < 0 || start >= string.length()
+        if (start >= string.length()
                 || (string.charAt(start) != 'e' && string.charAt(start) != 'E')) {
             return start;
         }
@@ -627,11 +639,12 @@ public class JSONTokener {
     }
 
     /**
-     * Returns the index of the first non-digit character at or after start.
+     * Returns the index of the first character at or after start that is not
+     * an ASCII digit.
      */
     private static int skipDigits(String string, int start) {
         int i = start;
-        while (i < string.length() && isDigit(string.charAt(i))) {
+        while (i < string.length() && string.charAt(i) >= '0' && string.charAt(i) <= '9') {
             i++;
         }
         return i;
@@ -643,10 +656,6 @@ public class JSONTokener {
     private static int skipRequiredDigits(String string, int start) {
         int end = skipDigits(string, start);
         return end == start ? -1 : end;
-    }
-
-    private static boolean isDigit(char c) {
-        return c >= '0' && c <= '9';
     }
 
 

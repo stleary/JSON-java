@@ -646,7 +646,7 @@ public class JSONParserConfigurationTest {
     @Test
     public void givenNonCompliantNumbers_testStrictModeTrue_shouldThrowJsonException() {
         JSONParserConfiguration strictMode = new JSONParserConfiguration().withStrictMode(true);
-        String[] nonCompliantNumbers = {"00.5", "-00.5", "01e2", "-01.0", "1.e3", "1.5f", "1.5D", "1e5d", "-0x1.0p3", "0x1.0p3", "-.5"};
+        String[] nonCompliantNumbers = {"00.5", "-00.5", "01e2", "-01.0", "1.e3", "1.5f", "1.5D", "1e5d", "-0x1.0p3", "0x1.0p3", "-.5", "1\u0663"};
         for (String number : nonCompliantNumbers) {
             String arrayText = "[" + number + "]";
             JSONException je = assertThrows("expected strict mode error for " + arrayText,
