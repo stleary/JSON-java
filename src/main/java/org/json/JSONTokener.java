@@ -425,6 +425,11 @@ public class JSONTokener {
                 if (c == quote) {
                     return sb.toString();
                 }
+                // Strict mode follows RFC 8259: control characters must be escaped in a string
+                if (c < ' ' && jsonParserConfiguration != null && jsonParserConfiguration.isStrictMode()) {
+                    throw this.syntaxError("Strict mode error: Unescaped control character with int code "
+                            + (int) c + " is not allowed within a quoted string");
+                }
                 sb.append(c);
             }
         }
