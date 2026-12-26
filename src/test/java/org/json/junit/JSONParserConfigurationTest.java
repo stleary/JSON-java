@@ -827,6 +827,29 @@ public class JSONParserConfigurationTest {
     }
 
     @Test
+    public void givenFormFeedAsWhitespace_testStrictModeTrue_shouldThrowJsonException() {
+        JSONParserConfiguration jsonParserConfiguration = new JSONParserConfiguration()
+                .withStrictMode(true);
+        String formFeed = "[\f]";
+        JSONException je = assertThrows("expected non-compliant array but got instead: " + formFeed,
+                JSONException.class, () -> new JSONArray(formFeed, jsonParserConfiguration));
+        assertEquals("Strict mode error: Character with int code 12 is not allowed as whitespace at 2 [character 3 line 1]",
+                je.getMessage());
+
+        String verticalTab = "{\"a\":\u000b1}";
+        assertThrows("expected non-compliant object but got instead: " + verticalTab,
+                JSONException.class, () -> new JSONObject(verticalTab, jsonParserConfiguration));
+
+        // the four whitespace characters RFC 8259 allows are still accepted
+        assertEquals(1, new JSONArray(" [ \t\r\n1 ] ", jsonParserConfiguration).getInt(0));
+    }
+
+    @Test
+    public void givenFormFeedAsWhitespace_testStrictModeFalse_shouldSkipIt() {
+        assertEquals(1, new JSONArray("[\f1]", new JSONParserConfiguration().withStrictMode(false)).getInt(0));
+    }
+
+    @Test
     public void testSharedKeysStrictMode() {
         JSONArray rows = new JSONArray("[{\"a\": 1}, {\"a\": 2}]", new JSONParserConfiguration().withStrictMode());
         assertSame(key(rows.getJSONObject(0), "a"), key(rows.getJSONObject(1), "a"));
