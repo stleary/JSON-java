@@ -425,6 +425,29 @@ public class JSONParserConfigurationTest {
     }
 
     @Test
+    public void givenUnescapedControlCharacterInString_testStrictModeTrue_shouldThrowJsonException() {
+        JSONParserConfiguration jsonParserConfiguration = new JSONParserConfiguration()
+                .withStrictMode(true);
+        String tab = "[\"a\tb\"]";
+        JSONException je = assertThrows("expected non-compliant array but got instead: " + tab,
+                JSONException.class, () -> new JSONArray(tab, jsonParserConfiguration));
+        assertEquals("Strict mode error: Unescaped control character with int code 9 is not allowed within a quoted string at 4 [character 5 line 1]",
+                je.getMessage());
+
+        String unitSeparator = "{\"a\u001fb\":1}";
+        assertThrows("expected non-compliant object but got instead: " + unitSeparator,
+                JSONException.class, () -> new JSONObject(unitSeparator, jsonParserConfiguration));
+    }
+
+    @Test
+    public void givenUnescapedControlCharacterInString_testStrictModeFalse_shouldKeepIt() {
+        JSONParserConfiguration jsonParserConfiguration = new JSONParserConfiguration()
+                .withStrictMode(false);
+        assertEquals("a\tb", new JSONArray("[\"a\tb\"]", jsonParserConfiguration).getString(0));
+        assertEquals("a\u0001b", new JSONArray("[\"a\u0001b\"]").getString(0));
+    }
+
+    @Test
     public void givenInvalidInputArrayWithNumericStrings_testStrictModeTrue_shouldThrowInvalidCharacterErrorMessage() {
         JSONParserConfiguration jsonParserConfiguration = new JSONParserConfiguration()
                 .withStrictMode(true);
