@@ -164,4 +164,45 @@ public class SerializationDepthTest {
         ja.put(ja);
         assertNull(ja.toString());
     }
+
+    /**
+     * The same JSONObject referenced from two keys is shared, not cyclic,
+     * and must serialize at both positions.
+     */
+    @Test
+    public void sharedObjectUnderTwoKeysShouldSerialize() {
+        JSONObject child = new JSONObject().put("x", 1);
+        JSONObject parent = new JSONObject();
+        parent.put("a", child);
+        parent.put("b", child);
+        JSONObject expected = new JSONObject("{\"a\":{\"x\":1},\"b\":{\"x\":1}}");
+        assertTrue(expected.similar(new JSONObject(parent.toString())));
+    }
+
+    /**
+     * The same JSONArray repeated as sibling elements is shared, not cyclic,
+     * and must serialize at every position.
+     */
+    @Test
+    public void sharedArrayRepeatedInArrayShouldSerialize() {
+        JSONArray child = new JSONArray().put(1).put(2);
+        JSONArray parent = new JSONArray().put(child).put(child).put(child);
+        assertTrue("[[1,2],[1,2],[1,2]]".equals(parent.toString()));
+    }
+
+    /**
+     * A shared container reached by two paths at different depths
+     * (a diamond) is not a cycle and must serialize.
+     */
+    @Test
+    public void sharedContainerAtDifferentDepthsShouldSerialize() {
+        JSONObject shared = new JSONObject().put("v", true);
+        JSONObject inner = new JSONObject().put("s", shared);
+        JSONObject root = new JSONObject();
+        root.put("direct", shared);
+        root.put("nested", new JSONArray().put(inner).put(shared));
+        JSONObject expected = new JSONObject(
+                "{\"direct\":{\"v\":true},\"nested\":[{\"s\":{\"v\":true}},{\"v\":true}]}");
+        assertTrue(expected.similar(new JSONObject(root.toString(2))));
+    }
 }

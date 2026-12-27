@@ -1925,7 +1925,7 @@ public class JSONArray implements Iterable<Object> {
     Writer write(Writer writer, int indentFactor, int indent, Set<Object> activeContainers)
             throws JSONException {
         if (!activeContainers.add(this)) {
-            throw new JSONCyclicException("Cyclic reference detected while writing a JSONArray");
+            throw new JSONException("Cyclic reference detected while writing a JSONArray");
         }
         try {
             boolean needsComma = false;
@@ -1980,10 +1980,6 @@ public class JSONArray implements Iterable<Object> {
         try {
             JSONObject.writeValue(writer, this.myArrayList.get(i),
                     indentFactor, indent, activeContainers);
-        } catch (JSONCyclicException e) {
-            // Rethrow as-is: the cycle exception must not be wrapped again at
-            // every nesting level, so the reported cause chain stays short.
-            throw e;
         } catch (Exception e) {
             throw new JSONException("Unable to write JSONArray value at index: " + i, e);
         }

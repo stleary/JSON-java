@@ -3191,59 +3191,17 @@ public class JSONObject {
         } else if (value instanceof JSONArray) {
             ((JSONArray) value).write(writer, indentFactor, indent, activeContainers);
         } else if (value instanceof Map) {
-            writeWrappedContainer(writer, value, indentFactor, indent, activeContainers);
+            Map<?, ?> map = (Map<?, ?>) value;
+            new JSONObject(map).write(writer, indentFactor, indent, activeContainers);
         } else if (value instanceof Collection) {
-            writeWrappedContainer(writer, value, indentFactor, indent, activeContainers);
+            Collection<?> coll = (Collection<?>) value;
+            new JSONArray(coll).write(writer, indentFactor, indent, activeContainers);
         } else if (value.getClass().isArray()) {
-            writeWrappedContainer(writer, value, indentFactor, indent, activeContainers);
+            new JSONArray(value).write(writer, indentFactor, indent, activeContainers);
         } else {
             quote(value.toString(), writer);
         }
         return writer;
-    }
-
-    /**
-     * Writes a raw Map, Collection or array value wrapped in a fresh
-     * container. The raw value is tracked in activeContainers as well,
-     * because the wrapping JSONObject or JSONArray is created new on every
-     * visit and never repeats by identity, so a cycle through such a value
-     * would not be detected otherwise.
-     *
-     * @param writer
-     *            Writes the serialized JSON
-     * @param value
-     *            The raw Map, Collection or array to wrap and write
-     * @param indentFactor
-     *            The number of spaces to add to each level of indentation.
-     * @param indent
-     *            The indentation of the top level.
-     * @param activeContainers
-     *            The containers that are currently being written; must have
-     *            identity semantics
-     * @return The writer.
-     * @throws JSONException if a cyclic structure is detected or a called
-     * function has an error
-     * @throws IOException if something goes wrong
-     */
-    private static Writer writeWrappedContainer(Writer writer, Object value,
-            int indentFactor, int indent, Set<Object> activeContainers)
-            throws JSONException, IOException {
-        if (!activeContainers.add(value)) {
-            throw new JSONCyclicException("Cyclic reference detected while writing a "
-                    + value.getClass().getName());
-        }
-        try {
-            if (value instanceof Map) {
-                new JSONObject((Map<?, ?>) value).write(writer, indentFactor, indent, activeContainers);
-            } else if (value instanceof Collection) {
-                new JSONArray((Collection<?>) value).write(writer, indentFactor, indent, activeContainers);
-            } else {
-                new JSONArray(value).write(writer, indentFactor, indent, activeContainers);
-            }
-            return writer;
-        } finally {
-            activeContainers.remove(value);
-        }
     }
 
     /**
@@ -3346,7 +3304,7 @@ public class JSONObject {
     Writer write(Writer writer, int indentFactor, int indent, Set<Object> activeContainers)
             throws JSONException {
         if (!activeContainers.add(this)) {
-            throw new JSONCyclicException("Cyclic reference detected while writing a JSONObject");
+            throw new JSONException("Cyclic reference detected while writing a JSONObject");
         }
         try {
             boolean needsComma = false;
@@ -3432,10 +3390,6 @@ public class JSONObject {
     private static void attemptWriteValue(Writer writer, int indentFactor, int indent, Entry<String, ?> entry, String key, Set<Object> activeContainers) {
         try{
             writeValue(writer, entry.getValue(), indentFactor, indent, activeContainers);
-        } catch (JSONCyclicException e) {
-            // Rethrow as-is: the cycle exception must not be wrapped again at
-            // every nesting level, so the reported cause chain stays short.
-            throw e;
         } catch (Exception e) {
             throw new JSONException("Unable to write JSONObject value for key: " + key, e);
         }
