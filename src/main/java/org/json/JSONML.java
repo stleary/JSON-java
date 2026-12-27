@@ -216,7 +216,7 @@ public class JSONML {
                             if (!(token instanceof String)) {
                                 throw x.syntaxError("Missing value");
                             }
-                            newjo.accumulate(attribute, config.isKeepStrings() ? ((String)token) :XML.stringToValue((String)token));
+                            newjo.accumulate(attribute, config.isKeepStrings() ? ((String)token) :XML.stringToValue((String)token, config.getMaxNumberLength()));
                             token = null;
                         } else {
                             newjo.accumulate(attribute, "");
@@ -278,7 +278,7 @@ public class JSONML {
                         if (config.isKeepStrings()) {
                             value = strToken;
                         } else {
-                            value = XML.stringToValue(strToken);
+                            value = XML.stringToValue(strToken, config.getMaxNumberLength());
                         }
                     } else {
                         value = token;

@@ -1396,4 +1396,30 @@ public class XMLConfigurationTest {
             assertTrue("Error: " +e.getMessage(), false);
         }
     }
+
+    @Test
+    public void maxNumberLengthSurvivesLaterOptions() {
+        assertEquals(5, new XMLParserConfiguration().withMaxNumberLength(5).withKeepStrings(true)
+                .getMaxNumberLength());
+        assertEquals(5, new org.json.JSONMLParserConfiguration().withMaxNumberLength(5).withKeepStrings(true)
+                .getMaxNumberLength());
+        assertEquals(5, new org.json.JSONParserConfiguration().<org.json.JSONParserConfiguration>withMaxNumberLength(5).withStrictMode()
+                .getMaxNumberLength());
+    }
+
+    @Test
+    public void maxNumberLengthLimitsXmlAndJsonmlNumbers() {
+        XMLParserConfiguration xmlConfig = new XMLParserConfiguration().withMaxNumberLength(5);
+        JSONObject object = XML.toJSONObject("<a b=\"1234567890\"><c>1234567890</c><d>12345</d></a>", xmlConfig)
+                .getJSONObject("a");
+        assertEquals("1234567890", object.get("b"));
+        assertEquals("1234567890", object.get("c"));
+        assertEquals(12345, object.get("d"));
+
+        org.json.JSONMLParserConfiguration jsonmlConfig =
+                new org.json.JSONMLParserConfiguration().withMaxNumberLength(5);
+        JSONArray array = org.json.JSONML.toJSONArray("<a b=\"1234567890\">1234567890</a>", jsonmlConfig);
+        assertEquals("1234567890", array.getJSONObject(1).get("b"));
+        assertEquals("1234567890", array.get(2));
+    }
 }

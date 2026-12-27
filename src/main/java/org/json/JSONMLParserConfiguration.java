@@ -49,10 +49,12 @@ public class JSONMLParserConfiguration extends ParserConfiguration {
         // item, a new map instance should be created and if possible each value in the
         // map should be cloned as well. If the values of the map are known to also
         // be immutable, then a shallow clone of the map is acceptable.
-        return new JSONMLParserConfiguration(
+        final JSONMLParserConfiguration config = new JSONMLParserConfiguration(
                 this.keepStrings,
                 this.maxNestingDepth
         );
+        config.maxNumberLength = this.maxNumberLength;
+        return config;
     }
 
     @SuppressWarnings("unchecked")
