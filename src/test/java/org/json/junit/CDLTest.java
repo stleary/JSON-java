@@ -402,4 +402,25 @@ public class CDLTest {
         assertEquals("\"start", parsed.getJSONObject(0).getString("b"));
     }
 
+    @Test
+    public void tabDelimiterPreservesEmptyValuesAndRoundTrips() {
+        String tsv = "id\tphone\tcity\n1\t555-0100\tOslo\n2\t\tLima\n";
+        JSONArray parsed = CDL.toJSONArray(tsv, '\t');
+        assertEquals(2, parsed.length());
+        assertEquals("", parsed.getJSONObject(1).getString("phone"));
+        assertEquals("Lima", parsed.getJSONObject(1).getString("city"));
+
+        JSONArray row = CDL.rowToJSONArray(new org.json.JSONTokener("\t2\t\n"), '\t');
+        assertEquals(3, row.length());
+        assertEquals("", row.getString(0));
+        assertEquals("2", row.getString(1));
+        assertEquals("", row.getString(2));
+
+        JSONArray people = new JSONArray().put(
+                new JSONObject().put("id", "2").put("phone", "").put("city", "Lima"));
+        String encoded = CDL.toString(people, '\t');
+        JSONArray roundTripped = CDL.toJSONArray(encoded, '\t');
+        Util.compareActualVsExpectedJsonArrays(people, roundTripped);
+    }
+
 }
