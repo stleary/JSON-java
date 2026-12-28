@@ -1365,7 +1365,7 @@ public class XMLTest {
         String originalXml = "<testXml> Test Whitespace String \t </testXml>";
 
         JSONObject actualJson = XML.toJSONObject(originalXml, new XMLParserConfiguration().withShouldTrimWhitespace(false));
-        String expectedJsonString = "{\"testXml\":\" Test Whitespace String \t \"}";
+        String expectedJsonString = "{\"testXml\":\" Test Whitespace String \\t \"}";
         JSONObject expectedJson = new JSONObject(expectedJsonString);
         Util.compareActualVsExpectedJsonObjects(actualJson,expectedJson);
     }

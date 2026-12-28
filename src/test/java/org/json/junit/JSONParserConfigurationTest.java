@@ -444,7 +444,7 @@ public class JSONParserConfigurationTest {
         JSONParserConfiguration jsonParserConfiguration = new JSONParserConfiguration()
                 .withStrictMode(false);
         assertEquals("a\tb", new JSONArray("[\"a\tb\"]", jsonParserConfiguration).getString(0));
-        assertEquals("a\u0001b", new JSONArray("[\"a\u0001b\"]").getString(0));
+        assertEquals("a\u0001b", new JSONArray("[\"a\u0001b\"]", jsonParserConfiguration).getString(0));
     }
 
     @Test
