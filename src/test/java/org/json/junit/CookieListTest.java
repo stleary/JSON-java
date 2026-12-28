@@ -63,6 +63,22 @@ public class CookieListTest {
     }
 
     /**
+     * A pair without '=' is malformed even when a later pair contains one:
+     * the later '=' must not be taken as this pair's separator (which used
+     * to produce a pair named "a; b").
+     * Expects a JSONException.
+     */
+    @Test
+    public void pairMissingEqualsBeforeLaterPair() {
+        try {
+            CookieList.toJSONObject("a; b=2");
+            fail("should throw an exception");
+        } catch (JSONException e) {
+            assertTrue(e.getMessage(), e.getMessage().contains("Expected '='"));
+        }
+    }
+
+    /**
      * Creates a CookieList from an empty string.
      */
     @Test

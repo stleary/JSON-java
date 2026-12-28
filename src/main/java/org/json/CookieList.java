@@ -36,7 +36,10 @@ public class CookieList {
         JSONObject jo = new JSONObject();
         JSONTokener x = new JSONTokener(string);
         while (x.more()) {
-            String name = Cookie.unescape(x.nextTo('='));
+            // A pair ends at ';', so an '=' in a later pair must not be
+            // taken as this pair's separator: "a; b=2" is malformed, not a
+            // pair named "a; b".
+            String name = Cookie.unescape(x.nextTo("=;"));
             x.next('=');
             jo.put(name, Cookie.unescape(x.nextTo(';')));
             x.next();
