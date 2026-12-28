@@ -563,8 +563,99 @@ public class JSONTokener {
                 // Strict mode only allows strings with explicit double quotes
                 throw this.syntaxError(String.format("Strict mode error: Value '%s' is not surrounded by quotes", obj));
             }
+            else if (obj instanceof Number && !isValidJsonNumber(string)) {
+                // Strict mode only allows numbers that follow the JSON number grammar
+                throw this.syntaxError(String.format("Strict mode error: Value '%s' is not a valid JSON number", string));
+            }
         }
         return obj;
+    }
+
+    /**
+     * Checks that a string follows the JSON number grammar of RFC 8259:
+     * an optional minus sign, an integer part without leading zeros, an
+     * optional fraction with at least one digit, and an optional exponent
+     * with at least one digit.
+     *
+     * @param string the string to check
+     * @return true if the string is a valid JSON number
+     */
+    private static boolean isValidJsonNumber(String string) {
+        int i = string.startsWith("-") ? 1 : 0;
+        i = skipIntegerPart(string, i);
+        if (i == -1) {
+            return false;
+        }
+        i = skipFractionPart(string, i);
+        if (i == -1) {
+            return false;
+        }
+        i = skipExponentPart(string, i);
+        return i == string.length();
+    }
+
+    /**
+     * Skips the integer part of a JSON number: a single 0, or a non-zero
+     * digit followed by more digits. Returns -1 if there is none at start.
+     */
+    private static int skipIntegerPart(String string, int start) {
+        if (start >= string.length()) {
+            return -1;
+        }
+        char c = string.charAt(start);
+        if (c >= '0' && c <= '9') {
+            return c == '0' ? start + 1 : skipDigits(string, start);
+        }
+        return -1;
+    }
+
+    /**
+     * Skips an optional fraction: a '.' followed by at least one digit.
+     * Returns start if there is no fraction, or -1 if the '.' has no digits
+     * after it.
+     */
+    private static int skipFractionPart(String string, int start) {
+        if (start >= string.length() || string.charAt(start) != '.') {
+            return start;
+        }
+        return skipRequiredDigits(string, start + 1);
+    }
+
+    /**
+     * Skips an optional exponent: 'e' or 'E', an optional sign, and at least
+     * one digit. Returns start if there is no exponent, or -1 if the exponent
+     * has no digits.
+     */
+    private static int skipExponentPart(String string, int start) {
+        if (start >= string.length()
+                || (string.charAt(start) != 'e' && string.charAt(start) != 'E')) {
+            return start;
+        }
+        int i = start + 1;
+        if (i < string.length() && (string.charAt(i) == '+' || string.charAt(i) == '-')) {
+            i++;
+        }
+        return skipRequiredDigits(string, i);
+    }
+
+    /**
+     * Returns the index of the first character at or after start that is not
+     * an ASCII digit.
+     */
+    private static int skipDigits(String string, int start) {
+        int i = start;
+        while (i < string.length() && string.charAt(i) >= '0' && string.charAt(i) <= '9') {
+            i++;
+        }
+        return i;
+    }
+
+    /**
+     * Like skipDigits, but returns -1 if there is no digit at start.
+     */
+    private static int skipRequiredDigits(String string, int start) {
+        int end = skipDigits(string, start);
+        return end == start ? -1 : end;
     }
 
 

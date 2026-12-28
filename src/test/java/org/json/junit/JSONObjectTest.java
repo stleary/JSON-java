@@ -3624,8 +3624,14 @@ public class JSONObjectTest {
 		// Behavior uncovered while working on the code
 		// All of the values are stored as strings except for hex4, which is stored as a
 		// number. This is probably incorrect
-		JSONObject j3 = new JSONObject("{ " + "\"hex1\": \"010e4\", \"hex2\": \"00f0\", \"hex3\": \"0011\", "
-				+ "\"hex4\": 00e0, \"hex5\": \"00f0\", \"hex6\": \"0011\" }");
+		// In strict mode, 00e0 is rejected because JSON numbers cannot have leading zeros
+		String j3Text = "{ " + "\"hex1\": \"010e4\", \"hex2\": \"00f0\", \"hex3\": \"0011\", "
+				+ "\"hex4\": 00e0, \"hex5\": \"00f0\", \"hex6\": \"0011\" }";
+		if (new JSONParserConfiguration().isStrictMode()) {
+			assertThrows(JSONException.class, () -> new JSONObject(j3Text));
+			return;
+		}
+		JSONObject j3 = new JSONObject(j3Text);
 		assertEquals(j3.getString("hex1"), "010e4");
 		assertEquals(j3.getString("hex2"), "00f0");
 		assertEquals(j3.getString("hex3"), "0011");
