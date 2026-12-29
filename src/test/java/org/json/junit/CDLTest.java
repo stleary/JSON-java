@@ -402,4 +402,15 @@ public class CDLTest {
         assertEquals("\"start", parsed.getJSONObject(0).getString("b"));
     }
 
+
+    /**
+     * A CRLF line end is one line end, not two.
+     */
+    @Test
+    public void crlfLineEndsDoNotAddEmptyRows() {
+        JSONArray jsonArray = CDL.toJSONArray("a,b\r\n1,2\r\n3,\"4\"\r\n");
+        JSONArray expected = new JSONArray(
+                "[{\"a\":\"1\",\"b\":\"2\"},{\"a\":\"3\",\"b\":\"4\"}]");
+        Util.compareActualVsExpectedJsonArrays(jsonArray, expected);
+    }
 }
