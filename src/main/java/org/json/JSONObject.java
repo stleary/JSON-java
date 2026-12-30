@@ -3167,9 +3167,20 @@ public class JSONObject {
         return this.write(writer, 0, 0);
     }
 
+    /**
+     * The containers that are currently being written on this thread. The
+     * set has identity semantics and is shared by the whole traversal so
+     * that a cyclic structure is detected no matter how deeply the cycle
+     * sits. It is created by the outermost {@code write} call and removed
+     * when that call finishes; nested {@code write} calls, including calls
+     * that reach a subclass override of {@code write}, join the same set.
+     */
+    static final ThreadLocal<Set<Object>> ACTIVE_CONTAINERS =
+            new ThreadLocal<Set<Object>>();
+
     @SuppressWarnings("resource")
     static final Writer writeValue(Writer writer, Object value,
-            int indentFactor, int indent, Set<Object> activeContainers) throws JSONException, IOException {
+            int indentFactor, int indent) throws JSONException, IOException {
         if (value == null || value.equals(null)) {
             writer.write("null");
         } else if (value instanceof JSONString) {
@@ -3187,17 +3198,17 @@ public class JSONObject {
         } else if (value instanceof Enum<?>) {
             writer.write(quote(((Enum<?>)value).name()));
         } else if (value instanceof JSONObject) {
-            ((JSONObject) value).write(writer, indentFactor, indent, activeContainers);
+            ((JSONObject) value).write(writer, indentFactor, indent);
         } else if (value instanceof JSONArray) {
-            ((JSONArray) value).write(writer, indentFactor, indent, activeContainers);
+            ((JSONArray) value).write(writer, indentFactor, indent);
         } else if (value instanceof Map) {
             Map<?, ?> map = (Map<?, ?>) value;
-            new JSONObject(map).write(writer, indentFactor, indent, activeContainers);
+            new JSONObject(map).write(writer, indentFactor, indent);
         } else if (value instanceof Collection) {
             Collection<?> coll = (Collection<?>) value;
-            new JSONArray(coll).write(writer, indentFactor, indent, activeContainers);
+            new JSONArray(coll).write(writer, indentFactor, indent);
         } else if (value.getClass().isArray()) {
-            new JSONArray(value).write(writer, indentFactor, indent, activeContainers);
+            new JSONArray(value).write(writer, indentFactor, indent);
         } else {
             quote(value.toString(), writer);
         }
@@ -3275,34 +3286,12 @@ public class JSONObject {
     @SuppressWarnings("resource")
     public Writer write(Writer writer, int indentFactor, int indent)
             throws JSONException {
-        return this.write(writer, indentFactor, indent,
-                Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>()));
-    }
-
-    /**
-     * Implementation of {@link #write(Writer, int, int)} that tracks the
-     * containers that are currently being written. Nested containers receive
-     * the same set, so a cyclic structure is detected by identity when one of
-     * its own containers is reached again, and raises a JSONException instead
-     * of exhausting the stack. Structures deeper than any fixed limit, such
-     * as documents the library can parse, still serialize.
-     *
-     * @param writer
-     *            Writes the serialized JSON
-     * @param indentFactor
-     *            The number of spaces to add to each level of indentation.
-     * @param indent
-     *            The indentation of the top level.
-     * @param activeContainers
-     *            The containers that are currently being written; must have
-     *            identity semantics
-     * @return The writer.
-     * @throws JSONException if a cyclic structure is detected, a called
-     * function has an error, or a write error occurs
-     */
-    @SuppressWarnings("resource")
-    Writer write(Writer writer, int indentFactor, int indent, Set<Object> activeContainers)
-            throws JSONException {
+        Set<Object> activeContainers = ACTIVE_CONTAINERS.get();
+        final boolean topLevelWrite = activeContainers == null;
+        if (topLevelWrite) {
+            activeContainers = Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>());
+            ACTIVE_CONTAINERS.set(activeContainers);
+        }
         if (!activeContainers.add(this)) {
             throw new JSONException("Cyclic reference detected while writing a JSONObject");
         }
@@ -3320,9 +3309,9 @@ public class JSONObject {
                     writer.write(' ');
                 }
                 // might throw an exception
-                attemptWriteValue(writer, indentFactor, indent, entry, key, activeContainers);
+                attemptWriteValue(writer, indentFactor, indent, entry, key);
             } else if (length != 0) {
-                writeContent(writer, indentFactor, indent, needsComma, activeContainers);
+                writeContent(writer, indentFactor, indent, needsComma);
             }
             writer.write('}');
             return writer;
@@ -3330,6 +3319,9 @@ public class JSONObject {
             throw new JSONException(exception);
         } finally {
             activeContainers.remove(this);
+            if (topLevelWrite) {
+                ACTIVE_CONTAINERS.remove();
+            }
         }
     }
 
@@ -3346,7 +3338,7 @@ public class JSONObject {
      * @throws IOException
      *            If something goes wrong
      */
-    private void writeContent(Writer writer, int indentFactor, int indent, boolean needsComma, Set<Object> activeContainers) throws IOException {
+    private void writeContent(Writer writer, int indentFactor, int indent, boolean needsComma) throws IOException {
         final int newIndent = indent + indentFactor;
         for (final Entry<String,?> entry : this.entrySet()) {
             if (needsComma) {
@@ -3362,7 +3354,7 @@ public class JSONObject {
             if (indentFactor > 0) {
                 writer.write(' ');
             }
-            attemptWriteValue(writer, indentFactor, newIndent, entry, key, activeContainers);
+            attemptWriteValue(writer, indentFactor, newIndent, entry, key);
             needsComma = true;
         }
         if (indentFactor > 0) {
@@ -3387,9 +3379,9 @@ public class JSONObject {
      * occurs
 
      */
-    private static void attemptWriteValue(Writer writer, int indentFactor, int indent, Entry<String, ?> entry, String key, Set<Object> activeContainers) {
+    private static void attemptWriteValue(Writer writer, int indentFactor, int indent, Entry<String, ?> entry, String key) {
         try{
-            writeValue(writer, entry.getValue(), indentFactor, indent, activeContainers);
+            writeValue(writer, entry.getValue(), indentFactor, indent);
         } catch (Exception e) {
             throw new JSONException("Unable to write JSONObject value for key: " + key, e);
         }

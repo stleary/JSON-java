@@ -9,6 +9,9 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import java.io.IOException;
+import java.io.Writer;
+
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -205,4 +208,42 @@ public class SerializationDepthTest {
                 "{\"direct\":{\"v\":true},\"nested\":[{\"s\":{\"v\":true}},{\"v\":true}]}");
         assertTrue(expected.similar(new JSONObject(root.toString(2))));
     }
+    /**
+     * A subclass that overrides the public write method must still be
+     * honored when it is nested inside another container, as on master.
+     */
+    @Test
+    public void nestedSubclassWriteOverrideShouldBeHonored() {
+        JSONObject redacting = new JSONObject() {
+            @Override
+            public Writer write(Writer writer, int indentFactor, int indent) {
+                try {
+                    writer.write("\"<redacted>\"");
+                } catch (IOException e) {
+                    throw new JSONException(e);
+                }
+                return writer;
+            }
+        };
+        redacting.put("secret", "x");
+        JSONArray tagged = new JSONArray() {
+            @Override
+            public Writer write(Writer writer, int indentFactor, int indent) {
+                try {
+                    writer.write("\"<array>\"");
+                } catch (IOException e) {
+                    throw new JSONException(e);
+                }
+                return writer;
+            }
+        };
+        tagged.put(1);
+        JSONObject parent = new JSONObject();
+        parent.put("token", redacting);
+        parent.put("list", new JSONArray().put(tagged));
+        JSONObject expected = new JSONObject(
+                "{\"token\":\"<redacted>\",\"list\":[\"<array>\"]}");
+        assertTrue(expected.similar(new JSONObject(parent.toString())));
+    }
+
 }
