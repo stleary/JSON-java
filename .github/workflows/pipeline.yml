@@ -283,3 +283,24 @@ jobs:
           name: Package Jar ${{ matrix.java }}
           path: target/*.jar
 
+  # The Maven profile edits JSONParserConfiguration.java. Keep it out of the packaging jobs.
+  test-strict-mode:
+    name: Strict mode (Java 21)
+    needs: build-21
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: 21
+          cache: 'maven'
+      - name: Verify strict mode marker is present
+        run: |
+          grep -qF '// this.strictMode = true;' src/main/java/org/json/JSONParserConfiguration.java || {
+            echo "::error::Strict mode marker line not found in JSONParserConfiguration.java"
+            exit 1
+          }
+      - name: Run tests with strict mode enabled by default
+        run: mvn -B clean test -Ptest-strict-mode
