@@ -176,7 +176,7 @@ public class XMLParserConfiguration extends ParserConfiguration {
     private XMLParserConfiguration (final boolean keepStrings, final String cDataTagName,
             final boolean convertNilAttributeToNull, final Map<String, XMLXsiTypeConverter<?>> xsiTypeMap, final Set<String> forceList,
             final int maxNestingDepth, final boolean closeEmptyTag, final boolean keepNumberAsString, final boolean keepBooleanAsString) {
-        super(false, maxNestingDepth);
+        super(keepStrings, maxNestingDepth);
         this.keepNumberAsString = keepNumberAsString;
         this.keepBooleanAsString = keepBooleanAsString;
         this.cDataTagName = cDataTagName;
