@@ -603,6 +603,32 @@ public class XMLTest {
     }
 
     /**
+     * A key or tag name must not be able to inject an attribute into
+     * the emitted tag, for example through whitespace or an equals
+     * sign.
+     */
+        @Test
+        public void toStringRejectsAttributeInjectionInKey() {
+            String[] keys = { "svg onload=alert(1)", "svg\tonload=alert(1)",
+                    "svg\fonload=alert(1)", "a=b" };
+            for (String key : keys) {
+                try {
+                    XML.toString(new JSONObject().put(key, "x"));
+                    fail("Expected JSONException for key: " + key);
+                } catch (JSONException expected) {
+                    // expected
+                }
+            }
+            try {
+                XML.toString(new JSONObject().put("a", "x"),
+                        "svg onload=alert(1)");
+                fail("Expected JSONException for injected attribute in tag name");
+            } catch (JSONException expected) {
+                // expected
+            }
+    }
+
+    /**
      * JSONObject with NULL value, to XML.toString()
      */
     @Test

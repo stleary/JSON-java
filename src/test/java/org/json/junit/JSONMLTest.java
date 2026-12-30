@@ -179,6 +179,29 @@ public class JSONMLTest {
         }
     }
 
+        /**
+         * A tag or attribute name must not be able to inject an attribute
+         * into the emitted tag, for example through a slash or an equals
+         * sign.
+         */
+        @Test
+        public void toStringRejectsAttributeInjectionInNames() {
+            try {
+                JSONML.toString(new JSONArray().put("svg/onload=alert(1)").put("x"));
+                fail("Expected JSONException for injected attribute in tag name");
+            } catch (JSONException expected) {
+                // expected
+            }
+            try {
+                JSONML.toString(new JSONArray().put("svg")
+                        .put(new JSONObject().put("a/onload", "alert(1)"))
+                        .put("x"));
+                fail("Expected JSONException for injected attribute in attribute name");
+            } catch (JSONException expected) {
+                // expected
+            }
+    }
+
     /**
      * Attempts to transform a malformed XML document
      * (element tag has a frontslash) to a JSONArray.\

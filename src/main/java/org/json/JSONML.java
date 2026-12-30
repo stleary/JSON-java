@@ -557,6 +557,7 @@ public class JSONML {
 
         tagName = ja.getString(0);
         XML.noSpace(tagName);
+        XML.noXmlMetachars(tagName);
         tagName = XML.escape(tagName);
         sb.append('<');
         sb.append(tagName);
@@ -572,6 +573,7 @@ public class JSONML {
             for (final String key : jo.keySet()) {
                 final Object value = jo.opt(key);
                 XML.noSpace(key);
+                XML.noXmlMetachars(key);
                 if (value != null) {
                     sb.append(' ');
                     sb.append(XML.escape(key));
@@ -642,6 +644,7 @@ public class JSONML {
             return XML.escape(jo.toString());
         }
         XML.noSpace(tagName);
+        XML.noXmlMetachars(tagName);
         tagName = XML.escape(tagName);
         sb.append('<');
         sb.append(tagName);
@@ -652,6 +655,7 @@ public class JSONML {
         for (final String key : jo.keySet()) {
             if (!"tagName".equals(key) && !CHILD_NODES.equals(key)) {
                 XML.noSpace(key);
+                XML.noXmlMetachars(key);
                 value = jo.opt(key);
                 if (value != null) {
                     sb.append(' ');

@@ -245,20 +245,25 @@ public class XML {
 
     /**
      * Throw an exception if the string contains an XML metacharacter
-     * ({@code < > & " ' /}). Used by {@link #toString(Object)} to reject JSON
-     * keys that would otherwise be emitted verbatim between {@code <} and
-     * {@code >} and could break out of the tag context (element injection,
-     * CWE-91; see issue #1071).
+     * ({@code < > & " ' /}), an equals sign, whitespace, or a control
+     * character. Used by {@link #toString(Object)} and by JSONML to reject
+     * element and attribute names that would otherwise be emitted verbatim
+     * between {@code <} and {@code >} and could break out of the tag
+     * context or inject attributes into it (for example,
+     * {@code svg onload=alert(1)}; element injection, CWE-91; see issue
+     * #1071). The equals sign is rejected in all names for a single
+     * simple guard, even where it would not inject by itself.
      *
-     * @param string the candidate element name
-     * @throws JSONException if {@code string} contains an XML metacharacter
+     * @param string the candidate element or attribute name
+     * @throws JSONException if {@code string} contains a rejected character
      */
     static void noXmlMetachars(String string) throws JSONException {
         int length = string.length();
         for (int i = 0; i < length; i++) {
             char c = string.charAt(i);
-            if (c == '<' || c == '>' || c == '&'
-                    || c == '"' || c == '\'' || c == '/') {
+            if (c == '<' || c == '>' || c == '&' || c == '"'
+                    || c == '\'' || c == '/' || c == '='
+                    || c < ' ' || c == 0x7f || Character.isWhitespace(c)) {
                 throw new JSONException("'" + string
                         + "' contains an XML metacharacter and may not be used as an element name.");
             }
