@@ -220,6 +220,18 @@ public class JSONPointerTest {
         assertEquals("expected", object.query(pointer.toURIFragment()));
     }
 
+    @Test
+    public void encodedLeadingSlashInFragment() {
+        JSONObject document = new JSONObject().put("a+b", new JSONObject().put("%2F", "value"));
+        assertEquals("value", document.query("#%2Fa+b%2f%252F"));
+        assertEquals("/", new JSONPointer("#%2f").toString());
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void encodedNonSlashCannotStartFragmentPointer() {
+        new JSONPointer("#%41");
+    }
+
     @SuppressWarnings("unused")
     @Test(expected = IllegalArgumentException.class)
     public void syntaxError() {

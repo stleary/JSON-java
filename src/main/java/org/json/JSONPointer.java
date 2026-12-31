@@ -131,20 +131,20 @@ public class JSONPointer {
             this.refTokens = Collections.emptyList();
             return;
         }
-        String refs;
-        if (pointer.startsWith("#/")) {
-            refs = pointer.substring(2);
+        String path = pointer;
+        if (pointer.startsWith("#")) {
+            path = pointer.substring(1);
             try {
                 // URI fragments preserve plus signs rather than treating them as form-encoded spaces.
-                refs = URLDecoder.decode(refs.replace("+", "%2B"), ENCODING);
+                path = URLDecoder.decode(path.replace("+", "%2B"), ENCODING);
             } catch (UnsupportedEncodingException e) {
                 throw new RuntimeException(e);
             }
-        } else if (pointer.startsWith("/")) {
-            refs = pointer.substring(1);
-        } else {
-            throw new IllegalArgumentException("a JSON pointer should start with '/' or '#/'");
         }
+        if (!path.startsWith("/")) {
+            throw new IllegalArgumentException("a JSON pointer should start with '/' after fragment decoding");
+        }
+        String refs = path.substring(1);
         this.refTokens = new ArrayList<String>();
         int slashIdx = -1;
         int prevSlashIdx = 0;
