@@ -3821,6 +3821,27 @@ public class JSONObjectTest {
 	}
 
 	@Test
+	public void fromJsonBindsIntegerLiteralsToBigInteger() {
+		for (String literal : new String[] {"42", "-9007199254740993", "9223372036854775808"}) {
+			JSONObject object = new JSONObject("{\"largeInt\":" + literal + "}");
+			assertEquals(literal, new BigInteger(literal), object.fromJson(CustomClassA.class).largeInt);
+		}
+	}
+
+	@Test
+	public void fromJsonBindsBoxedIntegralValuesToBigInteger() {
+		for (Number value : new Number[] {Byte.valueOf((byte) 7), Short.valueOf((short) -300)}) {
+			JSONObject object = new JSONObject().put("largeInt", value);
+			assertEquals(BigInteger.valueOf(value.longValue()), object.fromJson(CustomClassA.class).largeInt);
+		}
+	}
+
+	@Test(expected = JSONException.class)
+	public void fromJsonDoesNotTruncateFractionsForBigInteger() {
+		new JSONObject("{\"largeInt\":1.25}").fromJson(CustomClassA.class);
+	}
+
+	@Test
 	public void jsonObjectParseFromJson_2() {
 		JSONObject object = new JSONObject();
 		object.put("number", 12);
