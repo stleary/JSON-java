@@ -53,7 +53,6 @@ public class JSONParserConfiguration extends ParserConfiguration {
         clone.strictMode = strictMode;
         clone.maxNestingDepth = maxNestingDepth;
         clone.keepStrings = keepStrings;
-        clone.maxNumberLength = maxNumberLength;
         clone.useNativeNulls = useNativeNulls;
         clone.maxSharedKeys = maxSharedKeys;
         return clone;
