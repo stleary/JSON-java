@@ -208,6 +208,7 @@ public class XMLParserConfiguration extends ParserConfiguration {
                 this.keepBooleanAsString
         );
         config.shouldTrimWhiteSpace = this.shouldTrimWhiteSpace;
+        config.maxNumberLength = this.maxNumberLength;
         return config;
     }
 

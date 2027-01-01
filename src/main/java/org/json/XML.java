@@ -392,7 +392,7 @@ public class XML {
                                 && TYPE_ATTR.equals(string)) {
                             xmlXsiTypeConverter = config.getXsiTypeMap().get(token);
                         } else if (!nilAttributeFound) {
-                            Object obj = stringToValue((String) token);
+                            Object obj = stringToValue((String) token, config);
                             if (obj instanceof Boolean) {
                                 jsonObject.accumulate(string,
                                         config.isKeepBooleanAsString()
@@ -404,7 +404,7 @@ public class XML {
                                                 ? ((String) token)
                                                 : obj);
                             } else {
-                                jsonObject.accumulate(string, stringToValue((String) token));
+                                jsonObject.accumulate(string, obj);
                             }
                         }
                         token = null;
@@ -459,7 +459,7 @@ public class XML {
                                     jsonObject.accumulate(config.getcDataTagName(),
                                             stringToValue(string, xmlXsiTypeConverter));
                                 } else {
-                                    Object obj = stringToValue((String) token);
+                                    Object obj = stringToValue((String) token, config);
                                     if (obj instanceof Boolean) {
                                         jsonObject.accumulate(config.getcDataTagName(),
                                                 config.isKeepBooleanAsString()
@@ -474,7 +474,7 @@ public class XML {
                                         jsonObject.accumulate(config.getcDataTagName(),
                                                 config.isKeepStrings() ? ((String) token) : obj);
                                     } else {
-                                        jsonObject.accumulate(config.getcDataTagName(), stringToValue((String) token));
+                                        jsonObject.accumulate(config.getcDataTagName(), obj);
                                     }
                                 }
                             }
@@ -676,6 +676,11 @@ public class XML {
     // the one in JSONObject. Changes made here should be reflected there.
     // This method should not make calls out of the XML object.
     public static Object stringToValue(String string, XMLParserConfiguration xmlParserConfiguration) {
+        return stringToValue(string, xmlParserConfiguration.getMaxNumberLength());
+    }
+
+    // Package-private for JSONML, whose configuration is not an XMLParserConfiguration.
+    static Object stringToValue(String string, int maxNumberLength) {
         if ("".equals(string)) {
             return string;
         }
@@ -700,10 +705,10 @@ public class XML {
         if ((initial >= '0' && initial <= '9') || initial == '-') {
             try {
                 // user declines max number checking
-                if (xmlParserConfiguration.getMaxNumberLength() == ParserConfiguration.UNDEFINED_MAXIMUM_NUMBER_LENGTH) {
+                if (maxNumberLength == ParserConfiguration.UNDEFINED_MAXIMUM_NUMBER_LENGTH) {
                     return stringToNumber(string);
                 }
-                if(string.length() <= xmlParserConfiguration.getMaxNumberLength()) {
+                if(string.length() <= maxNumberLength) {
                 	return stringToNumber(string);
                 }
             } catch (Exception ignore) {

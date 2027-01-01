@@ -1396,4 +1396,62 @@ public class XMLConfigurationTest {
             assertTrue("Error: " +e.getMessage(), false);
         }
     }
+
+    @Test
+    public void maxNumberLengthSurvivesLaterOptions() {
+        assertEquals(5, new XMLParserConfiguration().withMaxNumberLength(5).withKeepStrings(true)
+                .getMaxNumberLength());
+        assertEquals(5, new org.json.JSONMLParserConfiguration().withMaxNumberLength(5).withKeepStrings(true)
+                .getMaxNumberLength());
+    }
+
+    @Test
+    public void maxNumberLengthCanBeRaisedOrDisabledForXmlAndJsonml() {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < 1001; i++) {
+            sb.append('9');
+        }
+        String digits = sb.toString();
+        java.math.BigInteger number = new java.math.BigInteger(digits);
+        String xml = "<a b=\"" + digits + "\">" + digits + "</a>";
+
+        // over the default limit of 1000: kept as strings
+        JSONObject object = XML.toJSONObject(xml).getJSONObject("a");
+        assertEquals(digits, object.get("b"));
+        assertEquals(digits, object.get("content"));
+        JSONArray array = org.json.JSONML.toJSONArray(xml);
+        assertEquals(digits, array.getJSONObject(1).get("b"));
+        assertEquals(digits, array.get(2));
+
+        // limit raised or disabled: converted to numbers
+        int[] limits = {1001, org.json.ParserConfiguration.UNDEFINED_MAXIMUM_NUMBER_LENGTH};
+        for (int limit : limits) {
+            XMLParserConfiguration xmlConfig = new XMLParserConfiguration().withMaxNumberLength(limit);
+            object = XML.toJSONObject(xml, xmlConfig).getJSONObject("a");
+            assertEquals(number, object.get("b"));
+            assertEquals(number, object.get("content"));
+
+            org.json.JSONMLParserConfiguration jsonmlConfig =
+                    new org.json.JSONMLParserConfiguration().withMaxNumberLength(limit);
+            array = org.json.JSONML.toJSONArray(xml, jsonmlConfig);
+            assertEquals(number, array.getJSONObject(1).get("b"));
+            assertEquals(number, array.get(2));
+        }
+    }
+
+    @Test
+    public void maxNumberLengthLimitsXmlAndJsonmlNumbers() {
+        XMLParserConfiguration xmlConfig = new XMLParserConfiguration().withMaxNumberLength(5);
+        JSONObject object = XML.toJSONObject("<a b=\"1234567890\"><c>1234567890</c><d>12345</d></a>", xmlConfig)
+                .getJSONObject("a");
+        assertEquals("1234567890", object.get("b"));
+        assertEquals("1234567890", object.get("c"));
+        assertEquals(12345, object.get("d"));
+
+        org.json.JSONMLParserConfiguration jsonmlConfig =
+                new org.json.JSONMLParserConfiguration().withMaxNumberLength(5);
+        JSONArray array = org.json.JSONML.toJSONArray("<a b=\"1234567890\">1234567890</a>", jsonmlConfig);
+        assertEquals("1234567890", array.getJSONObject(1).get("b"));
+        assertEquals("1234567890", array.get(2));
+    }
 }
