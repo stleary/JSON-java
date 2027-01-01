@@ -402,4 +402,38 @@ public class CDLTest {
         assertEquals("\"start", parsed.getJSONObject(0).getString("b"));
     }
 
+    @Test
+    public void tabDelimiterPreservesEmptyValuesAndRoundTrips() {
+        String tsv = "id\tphone\tcity\n1\t555-0100\tOslo\n2\t\tLima\n";
+        JSONArray parsed = CDL.toJSONArray(tsv, '\t');
+        assertEquals(2, parsed.length());
+        assertEquals("", parsed.getJSONObject(1).getString("phone"));
+        assertEquals("Lima", parsed.getJSONObject(1).getString("city"));
+
+        JSONArray row = CDL.rowToJSONArray(new org.json.JSONTokener("\t2\t\n"), '\t');
+        assertEquals(3, row.length());
+        assertEquals("", row.getString(0));
+        assertEquals("2", row.getString(1));
+        assertEquals("", row.getString(2));
+
+        JSONArray people = new JSONArray().put(
+                new JSONObject().put("id", "2").put("phone", "").put("city", "Lima"));
+        String encoded = CDL.toString(people, '\t');
+        JSONArray roundTripped = CDL.toJSONArray(encoded, '\t');
+        Util.compareActualVsExpectedJsonArrays(people, roundTripped);
+    }
+
+    /**
+     * Runs of spaces may be used to line up columns in space-delimited text,
+     * and should be treated as a single delimiter.
+     */
+    @Test
+    public void spaceDelimiterIgnoresPaddingBetweenColumns() {
+        String text = "name  age\nBob   7\nAlice 9\n";
+        JSONArray expected = new JSONArray(
+                "[{\"name\":\"Bob\",\"age\":\"7\"},{\"name\":\"Alice\",\"age\":\"9\"}]");
+        JSONArray actual = CDL.toJSONArray(text, ' ');
+        Util.compareActualVsExpectedJsonArrays(actual, expected);
+    }
+
 }
