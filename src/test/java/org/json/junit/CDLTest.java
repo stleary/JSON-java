@@ -402,4 +402,152 @@ public class CDLTest {
         assertEquals("\"start", parsed.getJSONObject(0).getString("b"));
     }
 
+    /**
+     * A value that starts with a single quote must survive a CDL.toString round trip.
+     */
+    @Test
+    public void leadingSingleQuoteRoundTrip() {
+        JSONArray jsonArray = new JSONArray();
+        jsonArray.put(new JSONObject().put("era", "'90s"));
+        String cdl = CDL.toString(jsonArray);
+        assertEquals("era\n\"'90s\"\n", cdl);
+        assertEquals("'90s", CDL.toJSONArray(cdl).getJSONObject(0).getString("era"));
+    }
+
+    private static void assertValueRoundTrip(String value, String expectedField) {
+        JSONArray jsonArray = new JSONArray();
+        jsonArray.put(new JSONObject().put("a", value));
+        String cdl = CDL.toString(jsonArray);
+        assertEquals("a\n" + expectedField + "\n", cdl);
+        assertEquals(value, CDL.toJSONArray(cdl).getJSONObject(0).getString("a"));
+    }
+
+    /**
+     * Preserve spaces before a single quote.
+     */
+    @Test
+    public void spacesBeforeSingleQuoteRoundTrip() {
+        assertValueRoundTrip("  '90s", "\"  '90s\"");
+    }
+
+    /**
+     * Preserve a tab before a single quote.
+     */
+    @Test
+    public void tabBeforeSingleQuoteRoundTrip() {
+        assertValueRoundTrip("\t'90s", "\"\t'90s\"");
+    }
+
+    /**
+     * Preserve leading spaces.
+     */
+    @Test
+    public void leadingSpacesRoundTrip() {
+        assertValueRoundTrip("  x", "\"  x\"");
+    }
+
+    /**
+     * Preserve a trailing space.
+     */
+    @Test
+    public void trailingSpaceRoundTrip() {
+        assertValueRoundTrip("x ", "\"x \"");
+    }
+
+    /**
+     * Preserve a value containing only spaces.
+     */
+    @Test
+    public void spacesOnlyRoundTrip() {
+        assertValueRoundTrip("  ", "\"  \"");
+    }
+
+    /**
+     * Keep tabs when a comma requires quoting.
+     */
+    @Test
+    public void tabInQuotedValueRoundTrip() {
+        assertValueRoundTrip("a,\tb", "\"a,\tb\"");
+    }
+
+    /**
+     * An internal space alone does not require quotes.
+     */
+    @Test
+    public void internalSpaceRoundTrip() {
+        assertValueRoundTrip("a b", "a b");
+    }
+
+    /**
+     * Preserve a tab when it is also the delimiter.
+     */
+    @Test
+    public void tabDelimiterRoundTrip() {
+        JSONArray jsonArray = new JSONArray();
+        jsonArray.put(new JSONObject().put("a", "a\tb"));
+        String cdl = CDL.toString(jsonArray, '\t');
+        assertEquals("a\n\"a\tb\"\n", cdl);
+        assertEquals("a\tb", CDL.toJSONArray(cdl, '\t').getJSONObject(0).getString("a"));
+    }
+
+    /**
+     * Preserve a trailing space in a column name.
+     */
+    @Test
+    public void trailingSpaceInColumnNameRoundTrip() {
+        JSONArray jsonArray = new JSONArray();
+        jsonArray.put(new JSONObject().put("a ", "x"));
+        String cdl = CDL.toString(jsonArray);
+        assertEquals("\"a \"\nx\n", cdl);
+        assertEquals("x", CDL.toJSONArray(cdl).getJSONObject(0).getString("a "));
+    }
+
+    /**
+     * Omit line breaks and null characters from quoted values.
+     */
+    @Test
+    public void omitLineBreaksAndNullCharacter() {
+        JSONArray jsonArray = new JSONArray();
+        jsonArray.put(new JSONObject().put("a", "a\n\r\u0000b"));
+        String cdl = CDL.toString(jsonArray);
+        assertEquals("a\n\"ab\"\n", cdl);
+        assertEquals("ab", CDL.toJSONArray(cdl).getJSONObject(0).getString("a"));
+    }
+
+    /**
+     * A value wrapped in single quotes must keep them in a CDL.toString round trip.
+     */
+    @Test
+    public void enclosingSingleQuotesRoundTrip() {
+        JSONArray jsonArray = new JSONArray();
+        jsonArray.put(new JSONObject().put("era", "'a'"));
+        String cdl = CDL.toString(jsonArray);
+        assertEquals("era\n\"'a'\"\n", cdl);
+        assertEquals("'a'", CDL.toJSONArray(cdl).getJSONObject(0).getString("era"));
+    }
+
+    /**
+     * A column name that starts with a single quote must survive a CDL.toString round trip.
+     */
+    @Test
+    public void leadingSingleQuoteInNameRoundTrip() {
+        JSONArray jsonArray = new JSONArray();
+        jsonArray.put(new JSONObject().put("'k", "1"));
+        String cdl = CDL.toString(jsonArray);
+        assertEquals("\"'k\"\n1\n", cdl);
+        assertEquals("1", CDL.toJSONArray(cdl).getJSONObject(0).getString("'k"));
+    }
+
+    /**
+     * A single quote that is not the first character does not need quoting.
+     */
+    @Test
+    public void innerSingleQuoteIsNotQuoted() {
+        JSONArray jsonArray = new JSONArray();
+        jsonArray.put(new JSONObject().put("name", "O'Brien"));
+        String cdl = CDL.toString(jsonArray);
+        assertEquals("name\nO'Brien\n", cdl);
+        assertEquals("O'Brien", CDL.toJSONArray(cdl).getJSONObject(0).getString("name"));
+    }
+
 }

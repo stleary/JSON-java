@@ -224,15 +224,17 @@ public class CDL {
         boolean containsNewline = value.indexOf('\n') >= 0;
         boolean containsCarriageReturn = value.indexOf('\r') >= 0;
         boolean containsNullCharacter = value.indexOf(0) >= 0;
-        boolean startsWithQuote = value.charAt(0) == '"';
+        boolean startsWithQuote = value.charAt(0) == '"' || value.charAt(0) == '\'';
+        // The parser trims unquoted values with String.trim().
+        boolean hasLeadingOrTrailingWhitespace = value.charAt(0) <= ' ' ||
+                value.charAt(value.length() - 1) <= ' ';
         return containsDelimiter || containsNewline || containsCarriageReturn ||
-                containsNullCharacter || startsWithQuote;
+                containsNullCharacter || startsWithQuote || hasLeadingOrTrailingWhitespace;
     }
 
     /**
      * Append a row value surrounded by quotes, doubling embedded quotes and
-     * omitting control characters that should not appear inside the quoted
-     * value.
+     * omitting only line feeds, carriage returns and null characters.
      *
      * @param sb the destination buffer
      * @param value the value to append
@@ -245,7 +247,7 @@ public class CDL {
             if (c == '"') {
                 // escape an embedded quote by doubling it, as the parser expects
                 sb.append("\"\"");
-            } else if (c >= ' ') {
+            } else if (c != '\n' && c != '\r' && c != 0) {
                 sb.append(c);
             }
         }
