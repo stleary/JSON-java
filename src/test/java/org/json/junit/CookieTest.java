@@ -70,6 +70,21 @@ public class CookieTest {
     }
 
     /**
+     * A leading ';' means the cookie has no name. The '=' of the next
+     * segment must not be used as the cookie's separator.
+     * Expects a JSONException.
+     */
+    @Test
+    public void leadingSemicolonException() {
+        try {
+            Cookie.toJSONObject("; a=b");
+            fail("Expecting an exception");
+        } catch (JSONException e) {
+            assertEquals("Cookies must have a 'name'", e.getMessage());
+        }
+    }
+
+    /**
      * Attempts to create a JSONObject from a cookie string
      * with embedded ';' char.
      * Expects a JSONException.
