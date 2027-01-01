@@ -246,4 +246,30 @@ public class SerializationDepthTest {
         assertTrue(expected.similar(new JSONObject(parent.toString())));
     }
 
+    /**
+     * An independent serialization started from user code while a write
+     * is in progress (here, from a Writer) is not a cycle, and must not be
+     * affected by the outer write.
+     */
+    @Test
+    public void independentWriteDuringWriteShouldSerialize() {
+        final JSONObject jo = new JSONObject().put("a", 1);
+        final StringBuilder captured = new StringBuilder();
+        jo.write(new Writer() {
+            @Override
+            public void write(char[] cbuf, int off, int len) {
+                if (captured.length() == 0) {
+                    captured.append(jo.toString());
+                }
+            }
+            @Override
+            public void flush() {
+            }
+            @Override
+            public void close() {
+            }
+        });
+        assertTrue("{\"a\":1}".equals(captured.toString()));
+    }
+
 }

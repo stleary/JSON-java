@@ -128,6 +128,16 @@ public class JSONObject {
     private final Map<String, Object> map;
 
     /**
+     * The number of {@code write} calls of this object that are currently
+     * on the call stack. Only structural writes dispatched by a parent
+     * container's {@code writeValue} may observe this counter: a nested
+     * value that is already being written is a cycle, while an independent
+     * write started from user code is not part of the outer traversal and
+     * must not be mistaken for one.
+     */
+    private transient int writeDepth;
+
+    /**
      * Retrieves the type of the underlying Map in this class.
      *
      * @return The class object representing the type of the underlying Map.
@@ -3168,15 +3178,20 @@ public class JSONObject {
     }
 
     /**
-     * The containers that are currently being written on this thread. The
-     * set has identity semantics and is shared by the whole traversal so
-     * that a cyclic structure is detected no matter how deeply the cycle
-     * sits. It is created by the outermost {@code write} call and removed
-     * when that call finishes; nested {@code write} calls, including calls
-     * that reach a subclass override of {@code write}, join the same set.
+     * Whether this object is currently being written by an outer write on
+     * the call stack. {@code writeValue} consults this before dispatching a
+     * nested container: a nested value that is already being written lies on
+     * the current traversal path and is a cycle, whereas an independent
+     * write started from user code (for example a {@code toString()} call
+     * from inside a {@link Writer}) is not part of that traversal and is
+     * never reported as a cycle.
+     *
+     * @return {@code true} if an outer {@code write} of this object is in
+     *         progress, {@code false} otherwise
      */
-    static final ThreadLocal<Set<Object>> ACTIVE_CONTAINERS =
-            new ThreadLocal<Set<Object>>();
+    boolean isBeingWritten() {
+        return this.writeDepth > 0;
+    }
 
     @SuppressWarnings("resource")
     static final Writer writeValue(Writer writer, Object value,
@@ -3198,9 +3213,17 @@ public class JSONObject {
         } else if (value instanceof Enum<?>) {
             writer.write(quote(((Enum<?>)value).name()));
         } else if (value instanceof JSONObject) {
-            ((JSONObject) value).write(writer, indentFactor, indent);
+            JSONObject nestedObject = (JSONObject) value;
+            if (nestedObject.isBeingWritten()) {
+                throw new JSONException("Cyclic reference detected while writing a JSONObject");
+            }
+            nestedObject.write(writer, indentFactor, indent);
         } else if (value instanceof JSONArray) {
-            ((JSONArray) value).write(writer, indentFactor, indent);
+            JSONArray nestedArray = (JSONArray) value;
+            if (nestedArray.isBeingWritten()) {
+                throw new JSONException("Cyclic reference detected while writing a JSONArray");
+            }
+            nestedArray.write(writer, indentFactor, indent);
         } else if (value instanceof Map) {
             Map<?, ?> map = (Map<?, ?>) value;
             new JSONObject(map).write(writer, indentFactor, indent);
@@ -3286,15 +3309,7 @@ public class JSONObject {
     @SuppressWarnings("resource")
     public Writer write(Writer writer, int indentFactor, int indent)
             throws JSONException {
-        Set<Object> activeContainers = ACTIVE_CONTAINERS.get();
-        final boolean topLevelWrite = activeContainers == null;
-        if (topLevelWrite) {
-            activeContainers = Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>());
-            ACTIVE_CONTAINERS.set(activeContainers);
-        }
-        if (!activeContainers.add(this)) {
-            throw new JSONException("Cyclic reference detected while writing a JSONObject");
-        }
+        this.writeDepth += 1;
         try {
             boolean needsComma = false;
             final int length = this.length();
@@ -3318,10 +3333,7 @@ public class JSONObject {
         } catch (IOException exception) {
             throw new JSONException(exception);
         } finally {
-            activeContainers.remove(this);
-            if (topLevelWrite) {
-                ACTIVE_CONTAINERS.remove();
-            }
+            this.writeDepth -= 1;
         }
     }
 
