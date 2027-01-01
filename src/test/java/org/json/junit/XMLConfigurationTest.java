@@ -1396,4 +1396,29 @@ public class XMLConfigurationTest {
             assertTrue("Error: " +e.getMessage(), false);
         }
     }
+
+    /**
+     * A builder call chained after withKeepStrings(true) must not reset the
+     * keepStrings setting: every with* method returns a copy of the
+     * configuration it is called on. The element text \"null\" is the XML
+     * behavior gated by this flag, so losing it silently changes a parsed
+     * string into JSON null.
+     */
+    @Test
+    public void chainedBuilderCallKeepsStringsForNullText() {
+        JSONObject jsonObject = XML.toJSONObject("<a>null</a>",
+            XMLParserConfiguration.KEEP_STRINGS.withCloseEmptyTag(true));
+        assertEquals("null", jsonObject.get("a"));
+    }
+
+    /**
+     * The same copy guarantee, checked directly on the flag the parsers
+     * read when deciding whether to keep values as strings.
+     */
+    @Test
+    public void chainedBuilderCallKeepsKeepStringsFlag() {
+        XMLParserConfiguration config = XMLParserConfiguration.KEEP_STRINGS
+            .withMaxNestingDepth(600);
+        assertTrue(config.isKeepStrings());
+    }
 }
