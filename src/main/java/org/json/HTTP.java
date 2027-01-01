@@ -108,24 +108,25 @@ public class HTTP {
      * @param jo A JSONObject
      * @return An HTTP header string.
      * @throws JSONException if the object does not contain enough
-     *  information.
+     *  information, or if a name or value that would be output contains
+     *  a carriage return or a line feed.
      */
     public static String toString(JSONObject jo) throws JSONException {
         StringBuilder       sb = new StringBuilder();
         if (jo.has("Status-Code") && jo.has("Reason-Phrase")) {
-            sb.append(jo.getString("HTTP-Version"));
+            sb.append(noLineEnd("HTTP-Version", jo.getString("HTTP-Version")));
             sb.append(' ');
-            sb.append(jo.getString("Status-Code"));
+            sb.append(noLineEnd("Status-Code", jo.getString("Status-Code")));
             sb.append(' ');
-            sb.append(jo.getString("Reason-Phrase"));
+            sb.append(noLineEnd("Reason-Phrase", jo.getString("Reason-Phrase")));
         } else if (jo.has("Method") && jo.has("Request-URI")) {
-            sb.append(jo.getString("Method"));
+            sb.append(noLineEnd("Method", jo.getString("Method")));
             sb.append(' ');
             sb.append('"');
-            sb.append(jo.getString("Request-URI"));
+            sb.append(noLineEnd("Request-URI", jo.getString("Request-URI")));
             sb.append('"');
             sb.append(' ');
-            sb.append(jo.getString("HTTP-Version"));
+            sb.append(noLineEnd("HTTP-Version", jo.getString("HTTP-Version")));
         } else {
             throw new JSONException("Not enough material for an HTTP header.");
         }
@@ -136,13 +137,32 @@ public class HTTP {
             if (!"HTTP-Version".equals(key)      && !"Status-Code".equals(key) &&
                     !"Reason-Phrase".equals(key) && !"Method".equals(key) &&
                     !"Request-URI".equals(key)   && !JSONObject.NULL.equals(value)) {
-                sb.append(key);
+                sb.append(noLineEnd(key, key));
                 sb.append(": ");
-                sb.append(jo.optString(key));
+                sb.append(noLineEnd(key, value));
                 sb.append(CRLF);
             }
         }
         sb.append(CRLF);
         return sb.toString();
+    }
+
+    /**
+     * Check that a name or value has no carriage return and no line feed
+     * before it is written to an HTTP header. Either character would end
+     * the line, so the rest of the string would be read as more fields or
+     * as the end of the header.
+     * @param key The key of the JSONObject member the string comes from.
+     * @param string The name or value to be written.
+     * @return The string, unchanged.
+     * @throws JSONException if the string contains a CR or LF.
+     */
+    private static String noLineEnd(String key, String string) throws JSONException {
+        if (string.indexOf('\r') >= 0 || string.indexOf('\n') >= 0) {
+            throw new JSONException("JSONObject[" + JSONObject.quote(key)
+                    + "] has a CR or LF in its name or value,"
+                    + " which is not allowed in an HTTP header.");
+        }
+        return string;
     }
 }

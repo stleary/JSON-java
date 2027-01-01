@@ -43,6 +43,111 @@ public class HTTPTest {
     }
 
     /**
+     * Call HTTP.toString() with a field value that contains a line end.
+     * Written as it is, the rest of the value would be read as more fields,
+     * or as the end of the header followed by a body. Expects a JSONException.
+     */
+    @Test
+    public void lineEndInFieldValueException() {
+        for (String lineEnd : new String[] {"\r\n", "\r", "\n"}) {
+            JSONObject jsonObject = new JSONObject()
+                    .put("HTTP-Version", "HTTP/1.1")
+                    .put("Status-Code", "200")
+                    .put("Reason-Phrase", "OK")
+                    .put("X-Echo", "a" + lineEnd + "Set-Cookie: sid=1"
+                            + lineEnd + lineEnd + "body");
+            assertLineEndException(jsonObject, "X-Echo");
+        }
+    }
+
+    /**
+     * Call HTTP.toString() with a field name that contains a line end.
+     * Expects a JSONException.
+     */
+    @Test
+    public void lineEndInFieldNameException() {
+        for (String lineEnd : new String[] {"\r\n", "\r", "\n"}) {
+            String name = "X-Echo: a" + lineEnd + "Cookie";
+            JSONObject jsonObject = new JSONObject()
+                    .put("Method", "GET")
+                    .put("Request-URI", "/")
+                    .put("HTTP-Version", "HTTP/1.1")
+                    .put(name, "sid=1");
+            assertLineEndException(jsonObject, name);
+        }
+    }
+
+    /**
+     * Call HTTP.toString() with a line end in each part of the first line
+     * of a response and of a request. Expects a JSONException.
+     */
+    @Test
+    public void lineEndInFirstLineException() {
+        for (String lineEnd : new String[] {"\r\n", "\r", "\n"}) {
+            for (String key : new String[] {"HTTP-Version", "Status-Code", "Reason-Phrase"}) {
+                JSONObject jsonObject = new JSONObject()
+                        .put("HTTP-Version", "HTTP/1.1")
+                        .put("Status-Code", "200")
+                        .put("Reason-Phrase", "OK");
+                jsonObject.put(key, jsonObject.getString(key) + lineEnd + "X-Added: 1");
+                assertLineEndException(jsonObject, key);
+            }
+            for (String key : new String[] {"Method", "Request-URI", "HTTP-Version"}) {
+                JSONObject jsonObject = new JSONObject()
+                        .put("Method", "GET")
+                        .put("Request-URI", "/")
+                        .put("HTTP-Version", "HTTP/1.1");
+                jsonObject.put(key, jsonObject.getString(key) + lineEnd + "X-Added: 1");
+                assertLineEndException(jsonObject, key);
+            }
+        }
+    }
+
+    /**
+     * Call HTTP.toString() with names and values that have no line end.
+     * They are written as they are, and so is a tab in a value.
+     */
+    @Test
+    public void noLineEndHTTPToString() {
+        JSONObject response = new JSONObject()
+                .put("HTTP-Version", "HTTP/1.1")
+                .put("Status-Code", "200")
+                .put("Reason-Phrase", "OK")
+                .put("Content-Type", "text/xml;\tcharset=utf-8");
+        assertEquals("HTTP/1.1 200 OK\r\n"
+                + "Content-Type: text/xml;\tcharset=utf-8\r\n\r\n",
+                HTTP.toString(response));
+        JSONObject request = new JSONObject()
+                .put("Method", "GET")
+                .put("Request-URI", "/hello.txt")
+                .put("HTTP-Version", "HTTP/1.1")
+                .put("Host", "example.org");
+        assertEquals("GET \"/hello.txt\" HTTP/1.1\r\n"
+                + "Host: example.org\r\n\r\n",
+                HTTP.toString(request));
+    }
+
+    /**
+     * Expects HTTP.toString() to throw a JSONException that names the key
+     * of the member with the line end. The key is quoted in the message,
+     * so the message has no line end of its own.
+     * @param jsonObject the object to convert
+     * @param key the key of the member with the line end
+     */
+    private static void assertLineEndException(JSONObject jsonObject, String key) {
+        try {
+            HTTP.toString(jsonObject);
+            fail("Expected to throw exception for " + key);
+        } catch (JSONException e) {
+            assertEquals("Expecting an exception message",
+                    "JSONObject[" + JSONObject.quote(key)
+                    + "] has a CR or LF in its name or value,"
+                    + " which is not allowed in an HTTP header.",
+                    e.getMessage());
+        }
+    }
+
+    /**
      * Calling HTTP.toJSONObject() with an empty string will result in a 
      * populated JSONObject with keys but no values for Request-URI, Method,
      * and HTTP-Version.
