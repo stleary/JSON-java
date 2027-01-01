@@ -54,6 +54,37 @@ public class CookieTest {
     }
 
     /**
+     * A cookie-pair without '=' is malformed even when a later attribute
+     * contains one: the attribute's '=' must not be taken as the cookie's
+     * separator (which used to produce name "abc; Path", value "/").
+     * Expects a JSONException.
+     */
+    @Test
+    public void nameValuePairMissingEqualsBeforeAttribute() {
+        try {
+            Cookie.toJSONObject("abc; Path=/");
+            fail("Expecting an exception");
+        } catch (JSONException e) {
+            assertTrue(e.getMessage(), e.getMessage().contains("Expected '='"));
+        }
+    }
+
+    /**
+     * A leading ';' means the cookie has no name. The '=' of the next
+     * segment must not be used as the cookie's separator.
+     * Expects a JSONException.
+     */
+    @Test
+    public void leadingSemicolonException() {
+        try {
+            Cookie.toJSONObject("; a=b");
+            fail("Expecting an exception");
+        } catch (JSONException e) {
+            assertEquals("Cookies must have a 'name'", e.getMessage());
+        }
+    }
+
+    /**
      * Attempts to create a JSONObject from a cookie string
      * with embedded ';' char.
      * Expects a JSONException.

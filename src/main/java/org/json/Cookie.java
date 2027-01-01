@@ -82,7 +82,10 @@ public class Cookie {
         
         JSONTokener x = new JSONTokener(string);
         
-        name = unescape(x.nextTo('=').trim());
+        // The cookie-pair ends at the first ';', so an '=' belonging to a
+        // later attribute must not be taken as this cookie's separator:
+        // "abc; Path=/" has no name=value pair and is malformed.
+        name = unescape(x.nextTo("=;").trim());
         //per RFC6265, if the name is blank, the cookie should be ignored.
         if("".equals(name)) {
             throw new JSONException("Cookies must have a 'name'");

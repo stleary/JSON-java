@@ -63,6 +63,41 @@ public class CookieListTest {
     }
 
     /**
+     * A pair without '=' is malformed even when a later pair contains one:
+     * the later '=' must not be taken as this pair's separator (which used
+     * to produce a pair named "a; b"). The malformed pair is skipped and
+     * the well-formed pair is still returned.
+     */
+    @Test
+    public void pairMissingEqualsBeforeLaterPair() {
+        JSONObject jsonObject = CookieList.toJSONObject("a; b=2");
+        assertFalse(jsonObject.has("a"));
+        assertEquals("2", jsonObject.getString("b"));
+    }
+
+    /**
+     * A pair without '=' must not prevent the other cookies in the list
+     * from being returned.
+     */
+    @Test
+    public void malformedPairDoesNotDiscardOtherCookies() {
+        JSONObject jsonObject = CookieList.toJSONObject("a=1; flag; c=3; d=4");
+        assertEquals("1", jsonObject.getString("a"));
+        assertEquals("4", jsonObject.getString("d"));
+    }
+
+    /**
+     * An empty pair must not prevent the other cookies in the list
+     * from being returned.
+     */
+    @Test
+    public void emptyPairDoesNotDiscardOtherCookies() {
+        JSONObject jsonObject = CookieList.toJSONObject("a=1;; b=2; c=3");
+        assertEquals("1", jsonObject.getString("a"));
+        assertEquals("3", jsonObject.getString("c"));
+    }
+
+    /**
      * Creates a CookieList from an empty string.
      */
     @Test

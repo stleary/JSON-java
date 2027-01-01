@@ -36,10 +36,25 @@ public class CookieList {
         JSONObject jo = new JSONObject();
         JSONTokener x = new JSONTokener(string);
         while (x.more()) {
-            String name = Cookie.unescape(x.nextTo('='));
-            x.next('=');
-            jo.put(name, Cookie.unescape(x.nextTo(';')));
-            x.next();
+            // A pair ends at ';', so an '=' in a later pair must not be
+            // taken as this pair's separator: "a; b=2" is not a pair named
+            // "a; b". A malformed or empty pair is skipped so that it does
+            // not discard the other cookies in the list.
+            String name = Cookie.unescape(x.nextTo("=;"));
+            char separator = x.next();
+            if (separator == '=') {
+                String value = Cookie.unescape(x.nextTo(';'));
+                x.next();
+                if (!"".equals(name)) {
+                    jo.put(name, value);
+                }
+            } else if (separator == 0 && !"".equals(name)) {
+                // No '=' anywhere in the remaining input: still malformed,
+                // as in a list consisting of a single name without a value.
+                throw x.syntaxError("Expected '=' and instead saw ''");
+            }
+            // Otherwise the ';' ending a malformed or empty pair has been
+            // consumed and parsing continues with the next pair.
         }
         return jo;
     }
