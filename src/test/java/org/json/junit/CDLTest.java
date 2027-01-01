@@ -423,4 +423,17 @@ public class CDLTest {
         Util.compareActualVsExpectedJsonArrays(people, roundTripped);
     }
 
+    /**
+     * Runs of spaces may be used to line up columns in space-delimited text,
+     * and should be treated as a single delimiter.
+     */
+    @Test
+    public void spaceDelimiterIgnoresPaddingBetweenColumns() {
+        String text = "name  age\nBob   7\nAlice 9\n";
+        JSONArray expected = new JSONArray(
+                "[{\"name\":\"Bob\",\"age\":\"7\"},{\"name\":\"Alice\",\"age\":\"9\"}]");
+        JSONArray actual = CDL.toJSONArray(text, ' ');
+        Util.compareActualVsExpectedJsonArrays(actual, expected);
+    }
+
 }

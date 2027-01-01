@@ -47,7 +47,7 @@ public class CDL {
         StringBuilder sb;
         do {
             c = x.next();
-        } while (c != delimiter && (c == ' ' || c == '\t'));
+        } while (c == ' ' || (c == '\t' && delimiter != '\t'));
         if (c == 0) {
             return null;
         } else if (c == '"' || c == '\'') {
