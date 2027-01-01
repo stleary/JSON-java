@@ -902,6 +902,27 @@ public class XMLTest {
    }
 
     /**
+     * A long run of ampersands with no entity terminator must be copied
+     * verbatim, and must not make unescape rescan the remainder of the
+     * string for every ampersand.
+     */
+    @Test
+    public void testUnescapeAmpersandRunWithoutTerminator() {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < 100000; i++) {
+            sb.append('&');
+        }
+        String ampersands = sb.toString();
+        assertEquals(ampersands, XML.unescape(ampersands));
+        // A long unknown entity is preserved verbatim, nested entity included.
+        String unknown = "&" + ampersands + "amp;;";
+        assertEquals(unknown, XML.unescape(unknown));
+        // The first '&' starts one long unknown entity up to the first ';',
+        // so it is preserved verbatim; the numeric reference after it decodes.
+        assertEquals(ampersands + "&lt;4", XML.unescape(ampersands + "&lt;&#x34;"));
+    }
+
+    /**
      * test passes when xsi:nil="true" converting to null (JSON specification-like nil conversion enabled)
      */
     @Test

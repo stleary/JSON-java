@@ -200,24 +200,40 @@ public class XML {
      */
     public static String unescape(String string) {
         StringBuilder sb = new StringBuilder(string.length());
-        for (int i = 0, length = string.length(); i < length; i++) {
+        final int length = string.length();
+        // Position of the next ';' at or after the current index, cached so
+        // that a run of '&' characters does not rescan the remainder of the
+        // string for every ampersand. -1 means there is no ';' left at all.
+        int semic = -2;
+        for (int i = 0; i < length; i++) {
             char c = string.charAt(i);
-            if (c == '&') {
-                final int semic = string.indexOf(';', i);
-                if (semic > i) {
-                    final String entity = string.substring(i + 1, semic);
-                    sb.append(XMLTokener.unescapeEntity(entity));
-                    // skip past the entity we just parsed.
-                    i += entity.length() + 1;
-                } else {
-                    // this shouldn't happen in most cases since the parser
-                    // errors on unclosed entries.
-                    sb.append(c);
-                }
-            } else {
+            if (c != '&') {
                 // not part of an entity
                 sb.append(c);
+                continue;
             }
+            if (semic < i) {
+                semic = string.indexOf(';', i);
+            }
+            if (semic == -1) {
+                // No entity terminator remains, so the rest of the string
+                // cannot contain an entity. Copy it verbatim instead of
+                // rescanning it for every remaining '&'.
+                sb.append(string, i, length);
+                break;
+            }
+            if (semic - i > 17 && string.charAt(i + 1) != '#') {
+                // Longer than any known or numeric entity and not a numeric
+                // character reference, so unescapeEntity would return the
+                // span verbatim as an unknown entity. Copy the whole span
+                // (including any nested '&') exactly as before.
+                sb.append(string, i, semic + 1);
+            } else {
+                final String entity = string.substring(i + 1, semic);
+                sb.append(XMLTokener.unescapeEntity(entity));
+            }
+            // skip past the entity we just parsed.
+            i = semic;
         }
         return sb.toString();
     }
