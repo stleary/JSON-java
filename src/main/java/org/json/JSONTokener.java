@@ -358,6 +358,12 @@ public class JSONTokener {
             if (c == 0 || c > ' ') {
                 return c;
             }
+            // Strict mode follows RFC 8259, which allows only space, tab, line feed and carriage return
+            if (c != ' ' && c != '\t' && c != '\n' && c != '\r'
+                    && jsonParserConfiguration != null && jsonParserConfiguration.isStrictMode()) {
+                throw this.syntaxError("Strict mode error: Character with int code " + (int) c
+                        + " is not allowed as whitespace");
+            }
         }
     }
 
