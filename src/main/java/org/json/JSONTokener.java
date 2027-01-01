@@ -661,7 +661,11 @@ public class JSONTokener {
 
     /**
      * Skip characters until the next character is the requested character.
-     * If the requested character is not found, no characters are skipped.
+     * If the search returns zero, the underlying reader is reset to its
+     * position at the start of the search, but {@link #end()} returns
+     * {@code true} immediately afterward. The previous-character state is
+     * not restored; a pending character from an earlier {@link #back()}
+     * is consumed by the search.
      * @param to A character to skip to.
      * @return The requested character, or zero if the requested character
      * is not found.
