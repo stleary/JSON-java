@@ -68,6 +68,32 @@ public class JSONArray implements Iterable<Object> {
     private final ArrayList<Object> myArrayList;
 
     /**
+     * The number of {@code write} calls of this array that are currently
+     * on the call stack. Only structural writes dispatched by a parent
+     * container's {@code writeValue} may observe this counter: a nested
+     * value that is already being written is a cycle, while an independent
+     * write started from user code is not part of the outer traversal and
+     * must not be mistaken for one.
+     */
+    private transient int writeDepth;
+
+    /**
+     * Whether this array is currently being written by an outer write on
+     * the call stack. {@code writeValue} consults this before dispatching a
+     * nested container: a nested value that is already being written lies on
+     * the current traversal path and is a cycle, whereas an independent
+     * write started from user code (for example a {@code toString()} call
+     * from inside a {@link java.io.Writer}) is not part of that traversal
+     * and is never reported as a cycle.
+     *
+     * @return {@code true} if an outer {@code write} of this array is in
+     *         progress, {@code false} otherwise
+     */
+    boolean isBeingWritten() {
+        return this.writeDepth > 0;
+    }
+
+    /**
      * Construct an empty JSONArray.
      */
     public JSONArray() {
@@ -1893,6 +1919,7 @@ public class JSONArray implements Iterable<Object> {
     @SuppressWarnings("resource")
     public Writer write(Writer writer, int indentFactor, int indent)
             throws JSONException {
+        this.writeDepth += 1;
         try {
             boolean needsComma = false;
             int length = this.length();
@@ -1923,6 +1950,8 @@ public class JSONArray implements Iterable<Object> {
             return writer;
         } catch (IOException e) {
             throw new JSONException(e);
+        } finally {
+            this.writeDepth -= 1;
         }
     }
 

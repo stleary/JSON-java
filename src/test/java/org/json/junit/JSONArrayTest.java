@@ -1636,4 +1636,16 @@ public class JSONArrayTest {
         assertTrue("map in an array in a collection should keep its null value",
                 jsonArray.getJSONArray(1).getJSONObject(0).has("k"));
     }
+
+    /**
+     * A directly self-referential JSONArray must fail serialization with a
+     * JSONException instead of a StackOverflowError.
+     */
+    @Test
+    public void selfReferentialArrayShouldThrowJSONExceptionOnWrite() {
+        JSONArray ja = new JSONArray();
+        ja.put(ja);
+
+        assertThrows(JSONException.class, () -> ja.write(new StringWriter()));
+    }
 }
