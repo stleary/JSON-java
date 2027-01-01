@@ -1396,4 +1396,14 @@ public class XMLConfigurationTest {
             assertTrue("Error: " +e.getMessage(), false);
         }
     }
+
+    @Test
+    public void keepStringsAppliesToNullAttributeValues() {
+        JSONObject object = XML.toJSONObject("<a b=\"null\">null</a>", XMLParserConfiguration.KEEP_STRINGS)
+                .getJSONObject("a");
+        assertEquals("null", object.get("b"));
+        assertEquals("null", object.get("content"));
+
+        assertEquals(JSONObject.NULL, XML.toJSONObject("<a b=\"null\"/>").getJSONObject("a").get("b"));
+    }
 }

@@ -403,6 +403,9 @@ public class XML {
                                         config.isKeepNumberAsString()
                                                 ? ((String) token)
                                                 : obj);
+                            } else if (obj == JSONObject.NULL) {
+                                jsonObject.accumulate(string,
+                                        config.isKeepStrings() ? ((String) token) : obj);
                             } else {
                                 jsonObject.accumulate(string, stringToValue((String) token));
                             }
