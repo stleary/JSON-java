@@ -68,4 +68,43 @@ public class JSONPointerConformanceTest {
         assertEquals("percent", document.query("#/a%252Fb"));
         assertEquals("percent", document.query("/a%2Fb"));
     }
+
+    @Test
+    public void malformedFragmentsAreRejectedByQueryAndOptQuery() {
+        JSONObject document = new JSONObject().put("foo", "value");
+        for (String pointer : new String[] {"#foo", "#%2Ffoo", "#/%zz"}) {
+            try {
+                document.query(pointer);
+                fail("Expected IllegalArgumentException from query for " + pointer);
+            } catch (IllegalArgumentException expected) {
+                // the pointer is rejected
+            }
+            try {
+                document.optQuery(pointer);
+                fail("Expected IllegalArgumentException from optQuery for " + pointer);
+            } catch (IllegalArgumentException expected) {
+                // optQuery does not suppress rejected pointers
+            }
+        }
+    }
+
+    @Test
+    public void emptyAndPaddedTokensAreNotArrayIndices() {
+        JSONArray array = new JSONArray().put("zero").put("one");
+        for (String pointer : new String[] {"/", "/ 1"}) {
+            try {
+                array.query(pointer);
+                fail("Expected JSONPointerException for \"" + pointer + "\"");
+            } catch (JSONPointerException expected) {
+                assertNull(pointer, array.optQuery(pointer));
+            }
+        }
+    }
+
+    @Test
+    public void unrecognizedTildeSequencesAreLiteral() {
+        JSONObject document = new JSONObject().put("~", "tilde").put("~2", "tilde two");
+        assertEquals("tilde", document.query("/~"));
+        assertEquals("tilde two", document.query("/~2"));
+    }
 }
