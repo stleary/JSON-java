@@ -51,6 +51,8 @@ For more information on contributions, please see [CONTRIBUTING.md](https://gith
 
 Bug fixes, code improvements, and unit test coverage changes are welcome! Because this project is currently in the maintenance phase, the kinds of changes that can be accepted are limited. For more information, please read the [FAQ](https://github.com/stleary/JSON-java/wiki/FAQ).
 
+When updating code, don't change existing tests. This can sometimes be an issue if you are working on code in strict mode. If a test behaves differently in strict mode, condition it to pass in both modes and leave the non-strict inputs and expectations as they are. See JSONObjectTest.unquotedText() for an example.
+
 The project has recently received a number of pull requests that each make a small change to existing behavior. Each change is small, but together they put backward compatibility at risk. For that reason, the requirements below apply.
 
 # Requirements for code changes
