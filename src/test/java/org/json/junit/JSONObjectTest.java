@@ -267,8 +267,11 @@ public class JSONObjectTest {
 	 */
 	@Test
 	public void jsonObjectByNames() {
+		// Strict mode rejects unescaped control characters in strings
+		String escapeString = new JSONParserConfiguration().isStrictMode() ? "h\\be\\tllo w\u1234orld!"
+				: "h\be\tllo w\u1234orld!";
 		String str = "{" + "\"trueKey\":true," + "\"falseKey\":false," + "\"nullKey\":null,"
-				+ "\"stringKey\":\"hello world!\"," + "\"escapeStringKey\":\"h\\be\\tllo w\u1234orld!\","
+				+ "\"stringKey\":\"hello world!\"," + "\"escapeStringKey\":\"" + escapeString + "\","
 				+ "\"intKey\":42," + "\"doubleKey\":-23.45e67" + "}";
 		String[] keys = { "falseKey", "stringKey", "nullKey", "doubleKey" };
 		JSONObject jsonObject = new JSONObject(str);

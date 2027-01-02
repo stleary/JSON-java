@@ -10,6 +10,7 @@ import org.junit.Test;
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.json.JSONArray;
+import org.json.JSONParserConfiguration;
 import org.json.CDL;
 
 /**
@@ -77,15 +78,30 @@ public class CDLTest {
                     "\"Col 7\":\"9e-3\"" +
                 "}, " +
 			    "{" +
-                    "\"Col 1\":\"va\\tl1\", " +
-                    "\"Col 2\":\"v\\bal2\", " +
+                    "\"Col 1\":\"va\tl1\", " +
+                    "\"Col 2\":\"v\bal2\", " +
                     "\"Col 3\":\"val3\", " +
-                    "\"Col 4\":\"val\\f4\", " +
+                    "\"Col 4\":\"val\f4\", " +
                     "\"Col 5\":\"val5\", " +
                     "\"Col 6\":\"va'l6\", " +
                     "\"Col 7\":\"val7\"" +
                 "}" +
             "]";
+
+    /**
+     * EXPECTED_LINES has unescaped tab, backspace and form feed characters in
+     * a string. Strict mode rejects them, so escape them when the tests run in
+     * strict mode.
+     */
+    private static JSONArray expectedJsonArray() {
+        if (new JSONParserConfiguration().isStrictMode()) {
+            return new JSONArray(EXPECTED_LINES
+                    .replace("\t", "\\t")
+                    .replace("\b", "\\b")
+                    .replace("\f", "\\f"));
+        }
+        return new JSONArray(EXPECTED_LINES);
+    }
 
     /**
      * Attempts to create a JSONArray from a null string.
@@ -336,14 +352,14 @@ public class CDLTest {
     @Test
     public void textToJSONArray() {
         JSONArray jsonArray = CDL.toJSONArray(LINES);
-        JSONArray expectedJsonArray = new JSONArray(EXPECTED_LINES);
+        JSONArray expectedJsonArray = expectedJsonArray();
         Util.compareActualVsExpectedJsonArrays(jsonArray, expectedJsonArray);
     }
     @Test
     public void textToJSONArrayPipeDelimited() {
         char delimiter = '|';
         JSONArray jsonArray = CDL.toJSONArray(LINES.replaceAll(",", String.valueOf(delimiter)), delimiter);
-        JSONArray expectedJsonArray = new JSONArray(EXPECTED_LINES);
+        JSONArray expectedJsonArray = expectedJsonArray();
         Util.compareActualVsExpectedJsonArrays(jsonArray, expectedJsonArray);
     }
 
@@ -370,7 +386,7 @@ public class CDLTest {
         JSONArray jsonArray = CDL.toJSONArray(LINES);
         String jsonStr = CDL.toString(jsonArray);
         JSONArray finalJsonArray = CDL.toJSONArray(jsonStr);
-        JSONArray expectedJsonArray = new JSONArray(EXPECTED_LINES);
+        JSONArray expectedJsonArray = expectedJsonArray();
         Util.compareActualVsExpectedJsonArrays(finalJsonArray, expectedJsonArray);
     }
 
@@ -384,7 +400,7 @@ public class CDLTest {
         JSONArray jsonArray = CDL.toJSONArray(LINES, ',');
         String jsonStr = CDL.toString(jsonArray, ';');
         JSONArray finalJsonArray = CDL.toJSONArray(jsonStr, ';');
-        JSONArray expectedJsonArray = new JSONArray(EXPECTED_LINES);
+        JSONArray expectedJsonArray = expectedJsonArray();
         Util.compareActualVsExpectedJsonArrays(finalJsonArray, expectedJsonArray);
     }
 
