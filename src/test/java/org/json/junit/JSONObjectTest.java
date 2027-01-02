@@ -267,8 +267,11 @@ public class JSONObjectTest {
 	 */
 	@Test
 	public void jsonObjectByNames() {
+		// Strict mode rejects unescaped control characters in strings
+		String escapeString = new JSONParserConfiguration().isStrictMode() ? "h\\be\\tllo w\u1234orld!"
+				: "h\be\tllo w\u1234orld!";
 		String str = "{" + "\"trueKey\":true," + "\"falseKey\":false," + "\"nullKey\":null,"
-				+ "\"stringKey\":\"hello world!\"," + "\"escapeStringKey\":\"h\be\tllo w\u1234orld!\","
+				+ "\"stringKey\":\"hello world!\"," + "\"escapeStringKey\":\"" + escapeString + "\","
 				+ "\"intKey\":42," + "\"doubleKey\":-23.45e67" + "}";
 		String[] keys = { "falseKey", "stringKey", "nullKey", "doubleKey" };
 		JSONObject jsonObject = new JSONObject(str);
@@ -2024,17 +2027,20 @@ public class JSONObjectTest {
 	 */
 	@Test
 	public void jsonObjectParseControlCharacters() {
+		// Strict mode follows RFC 8259, so every unescaped control character is an error
+		boolean strictMode = new JSONParserConfiguration().isStrictMode();
 		for (int i = 0; i <= 0x001f; i++) {
 			final String charString = String.valueOf((char) i);
 			final String source = "{\"key\":\"" + charString + "\"}";
 			try {
 				JSONObject jo = new JSONObject(source);
+				assertFalse("Expected strict mode to reject the unescaped control character (" + i + ")", strictMode);
 				assertTrue("Expected " + charString + "(" + i + ") in the JSON Object but did not find it.",
 						charString.equals(jo.getString("key")));
 				Util.checkJSONObjectMaps(jo);
 			} catch (JSONException ex) {
 				assertTrue("Only \\0 (U+0000), \\n (U+000A), and \\r (U+000D) should cause an error. Instead "
-						+ charString + "(" + i + ") caused an error", i == '\0' || i == '\n' || i == '\r');
+						+ charString + "(" + i + ") caused an error", strictMode || i == '\0' || i == '\n' || i == '\r');
 			}
 		}
 	}

@@ -1365,7 +1365,10 @@ public class XMLTest {
         String originalXml = "<testXml> Test Whitespace String \t </testXml>";
 
         JSONObject actualJson = XML.toJSONObject(originalXml, new XMLParserConfiguration().withShouldTrimWhitespace(false));
-        String expectedJsonString = "{\"testXml\":\" Test Whitespace String \t \"}";
+        // Strict mode rejects an unescaped tab in a string
+        String expectedJsonString = new JSONParserConfiguration().isStrictMode()
+                ? "{\"testXml\":\" Test Whitespace String \\t \"}"
+                : "{\"testXml\":\" Test Whitespace String \t \"}";
         JSONObject expectedJson = new JSONObject(expectedJsonString);
         Util.compareActualVsExpectedJsonObjects(actualJson,expectedJson);
     }
