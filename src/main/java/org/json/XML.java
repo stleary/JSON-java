@@ -205,35 +205,37 @@ public class XML {
         // that a run of '&' characters does not rescan the remainder of the
         // string for every ampersand. -1 means there is no ';' left at all.
         int semic = -2;
-        for (int i = 0; i < length; i++) {
+        int i = 0;
+        while (i < length) {
             char c = string.charAt(i);
+            if (c == '&' && semic < i) {
+                semic = string.indexOf(';', i);
+            }
             if (c != '&') {
                 // not part of an entity
                 sb.append(c);
-                continue;
-            }
-            if (semic < i) {
-                semic = string.indexOf(';', i);
-            }
-            if (semic == -1) {
+                i++;
+            } else if (semic == -1) {
                 // No entity terminator remains, so the rest of the string
                 // cannot contain an entity. Copy it verbatim instead of
                 // rescanning it for every remaining '&'.
                 sb.append(string, i, length);
-                break;
-            }
-            if (semic - i > 17 && string.charAt(i + 1) != '#') {
-                // Longer than any known or numeric entity and not a numeric
-                // character reference, so unescapeEntity would return the
-                // span verbatim as an unknown entity. Copy the whole span
-                // (including any nested '&') exactly as before.
-                sb.append(string, i, semic + 1);
+                i = length;
             } else {
-                final String entity = string.substring(i + 1, semic);
-                sb.append(XMLTokener.unescapeEntity(entity));
+                if (semic - i > 17 && string.charAt(i + 1) != '#') {
+                    // Longer than any known or numeric entity and not a
+                    // numeric character reference, so unescapeEntity would
+                    // return the span verbatim as an unknown entity. Copy
+                    // the whole span (including any nested '&') exactly as
+                    // before.
+                    sb.append(string, i, semic + 1);
+                } else {
+                    final String entity = string.substring(i + 1, semic);
+                    sb.append(XMLTokener.unescapeEntity(entity));
+                }
+                // skip past the entity we just parsed.
+                i = semic + 1;
             }
-            // skip past the entity we just parsed.
-            i = semic;
         }
         return sb.toString();
     }
