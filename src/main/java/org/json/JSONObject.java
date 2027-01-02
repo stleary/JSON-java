@@ -3566,8 +3566,16 @@ public class JSONObject {
         } else if (rawType == String.class) {
             return value;
         } else if (rawType == BigDecimal.class) {
+            if (value instanceof BigInteger || value instanceof Long || value instanceof Integer
+                    || value instanceof Short || value instanceof Byte) {
+                return objectToBigDecimal(value, null);
+            }
             return new BigDecimal((String) value);
         } else if (rawType == BigInteger.class) {
+            if (value instanceof Long || value instanceof Integer
+                    || value instanceof Short || value instanceof Byte) {
+                return BigInteger.valueOf(((Number) value).longValue());
+            }
             return new BigInteger((String) value);
         }
 
