@@ -116,6 +116,13 @@ public class CDL {
                     break;
                 }
                 if (c != ' ') {
+                    if (c == '\r') {
+                        // consume the '\n' of a CRLF line end
+                        char next = x.next();
+                        if (next != '\n' && next != 0) {
+                            x.back();
+                        }
+                    }
                     if (c == '\n' || c == '\r' || c == 0) {
                         return ja;
                     }

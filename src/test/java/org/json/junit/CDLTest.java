@@ -9,6 +9,7 @@ import org.junit.Test;
 
 import org.json.JSONException;
 import org.json.JSONObject;
+import org.json.JSONTokener;
 import org.json.JSONArray;
 import org.json.CDL;
 
@@ -402,4 +403,55 @@ public class CDLTest {
         assertEquals("\"start", parsed.getJSONObject(0).getString("b"));
     }
 
+
+    /**
+     * A CRLF line end is one line end, not two.
+     */
+    @Test
+    public void crlfLineEndsDoNotAddEmptyRows() {
+        JSONArray jsonArray = CDL.toJSONArray("a,b\r\n1,2\r\n3,\"4\"\r\n");
+        JSONArray expected = new JSONArray(
+                "[{\"a\":\"1\",\"b\":\"2\"},{\"a\":\"3\",\"b\":\"4\"}]");
+        Util.compareActualVsExpectedJsonArrays(jsonArray, expected);
+    }
+
+    /**
+     * CRLF input with no line end after the last row keeps the last row
+     * and does not add empty rows.
+     */
+    @Test
+    public void crlfLineEndsWithoutFinalLineEnd() {
+        JSONArray jsonArray = CDL.toJSONArray("a,b\r\n1,2\r\n3,4");
+        JSONArray expected = new JSONArray(
+                "[{\"a\":\"1\",\"b\":\"2\"},{\"a\":\"3\",\"b\":\"4\"}]");
+        Util.compareActualVsExpectedJsonArrays(jsonArray, expected);
+    }
+
+    /**
+     * A blank line is parsed the same way for CRLF input as for LF input.
+     */
+    @Test
+    public void crlfBlankLineMatchesLfBlankLine() {
+        JSONArray expected = new JSONArray(
+                "[{\"a\":\"1\",\"b\":\"2\"},{\"a\":\"\"},{\"a\":\"3\",\"b\":\"4\"}]");
+        JSONArray lfArray = CDL.toJSONArray("a,b\n1,2\n\n3,4\n");
+        JSONArray crlfArray = CDL.toJSONArray("a,b\r\n1,2\r\n\r\n3,4\r\n");
+        Util.compareActualVsExpectedJsonArrays(lfArray, expected);
+        Util.compareActualVsExpectedJsonArrays(crlfArray, expected);
+    }
+
+    /**
+     * Each call to rowToJSONArray() consumes exactly one CRLF-terminated row.
+     */
+    @Test
+    public void crlfSuccessiveRowToJSONArrayCalls() {
+        JSONTokener tokener = new JSONTokener("a,b\r\n1,2\r\n3,4\r\n");
+        Util.compareActualVsExpectedJsonArrays(
+                CDL.rowToJSONArray(tokener), new JSONArray("[\"a\",\"b\"]"));
+        Util.compareActualVsExpectedJsonArrays(
+                CDL.rowToJSONArray(tokener), new JSONArray("[\"1\",\"2\"]"));
+        Util.compareActualVsExpectedJsonArrays(
+                CDL.rowToJSONArray(tokener), new JSONArray("[\"3\",\"4\"]"));
+        assertNull(CDL.rowToJSONArray(tokener));
+    }
 }
